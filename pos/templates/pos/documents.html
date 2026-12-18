@@ -1,0 +1,7 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block title %}Documents{% endblock %}{% block content %}<h1>Documents</h1>
+<form class="toolbar"><input name="q" value="{{ q }}" placeholder="Number, phone or M-Pesa code"><select name="kind"><option value="">All</option><option value="sale">Sales</option><option value="credit">Credit notes</option></select>
+<input type="date" name="from" value="{{ request.GET.from }}"><input type="date" name="to" value="{{ request.GET.to }}"><button class="btn p">Filter</button></form>
+<div class="tbl"><table><tr><th>Number</th><th>Date</th><th>Cashier</th><th>Customer</th><th class="n">Total</th><th>Status</th><th>eTIMS</th></tr>
+{% for s in page %}<tr><td><a href="/documents/{{ s.number }}/">{{ s.number }}</a></td><td>{{ s.at|date:"d/m/Y H:i" }}</td><td>{{ s.user.username }}</td><td>{{ s.customer.masked_phone|default:"" }}</td><td class="n">{{ s.total_c|ksh }}</td>
+<td><span class="tag {% if s.status == 'completed' %}ok{% elif s.status == 'voided' %}bad{% else %}warn{% endif %}">{{ s.get_status_display }}</span></td><td class="small">{{ s.etims_status }}</td></tr>{% empty %}<tr><td colspan="7" class="muted">Nothing found</td></tr>{% endfor %}</table></div>
+{% include "pos/_pager.html" %}{% endblock %}

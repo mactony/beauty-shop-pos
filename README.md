@@ -1,0 +1,88 @@
+# Beauty Shop POS – web app (Stage 1)
+
+A full web app: staff open it in a browser by its web address, on the till PC, a laptop or a tablet.
+Customers check their points on their phone at `/my/`.
+
+Built with Python 3.13 + Django 5.1. Database: SQLite to try it, PostgreSQL online.
+Prices, promotions and points all come from one tested engine (`pos/services/engine.py`) –
+73 worked examples and 20,000 random sales pass with no sale below cost.
+
+---
+
+## A. Try it on your own computer (15 minutes)
+
+**Tool: Command Prompt (Windows) or Terminal (Mac).** Python 3.12 or newer must be installed (python.org).
+
+```
+cd path\to\beautypos
+python -m venv venv
+venv\Scripts\activate            (Mac: source venv/bin/activate)
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py setup_shop --pin 2468
+python manage.py import_pricelist "path\to\Stock_TakingAutoRecovered.xlsx"
+python manage.py seed_demo
+python manage.py runserver
+```
+
+**Tool: Chrome or Edge.** Open http://127.0.0.1:8000
+
+| Who | User name | PIN |
+|---|---|---|
+| Owner | owner | the PIN you chose above |
+| Sample cashier | cashier1 | 1111 |
+| Sample supervisor | super1 | 2222 |
+
+The price-list file is only read, never changed. `seed_demo` adds sample members, opening stock,
+two promotions and rewards so you can try everything; every sample record is marked "sample".
+Remove it before going live: `python manage.py seed_demo --remove`.
+
+## B. Put it online (go-live)
+
+You need: a small cloud server (Ubuntu, 2 GB RAM), a web address (e.g. pos.yourshop.co.ke)
+pointing to the server, and Docker.
+
+1. **Tool: your domain provider's website.** Add an A record for the address → the server's IP.
+2. **Tool: Terminal (SSH into the server).** Install Docker: `curl -fsSL https://get.docker.com | sh`
+3. Copy this folder to the server (e.g. with WinSCP or `scp`).
+4. **Tool: Terminal on the server.**
+   ```
+   cd beautypos
+   cp .env.example .env
+   nano .env                      (fill in every value – use long random text for the secrets)
+   docker compose up -d --build
+   docker compose exec web python manage.py setup_shop --pin <owner PIN>
+   docker compose exec web python manage.py import_pricelist /app/pricelist.xlsx   (copy the file in first)
+   ```
+5. **Tool: Chrome.** Open https://your-address. HTTPS is set up automatically.
+
+Daily jobs (birthday points, points expiry, eTIMS retries, repeat out-of-stock SMS) run at 23:30
+in the `jobs` service. Back up the database every night:
+`docker compose exec db pg_dump -U pos pos > backup-$(date +%F).sql` (Tool: Terminal; add it to cron).
+
+## C. Connect M-Pesa, SMS and eTIMS (Settings page)
+
+Everything works now with safe stand-ins: M-Pesa **sandbox + simulator**, SMS **outbox only**,
+eTIMS **test numbers**. See `SETTINGS.md` for what to fill in to go live.
+
+## D. Check it still works after a change
+
+**Tool: Command Prompt / Terminal**, in the project folder:
+```
+python manage.py test pos                    (44 end-to-end tests)
+python engine_check/test_engine_rules.py     (points & promotions no-loss check)
+```
+
+## E. Daily use, in short
+
+* **Sell:** scan or type in the same box (both work at once). `+` / `−` change quantity; spray is sold
+  in 25 ml steps (KSh 25 each). F4 member, F6 discount, F8 hold, F9 recall, F10 pay.
+* **Points at checkout:** on F10 the till asks "Registered for points?" – type the phone number,
+  confirm the first name, Enter. Esc = no points. Points go only to the number given; the customer gets an SMS.
+* **M-Pesa:** "Match incoming" is the default – the payment with the exact amount is picked for you,
+  no phone number or code typed. Manual code entry is there too (needs a supervisor PIN for cashiers).
+* **End of day:** count cash (blind), the owner gets an SMS if it is short by more than KSh 50.
+* **Owner:** Users & rights → pick a user from the list → set each action to Allowed / Up to limit /
+  Supervisor PIN / Owner PIN / Not allowed.
+
+Read `STATUS.md` for what Stage 1 covers and what comes next.

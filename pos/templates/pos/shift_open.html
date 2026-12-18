@@ -1,0 +1,4 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block content %}<div class="card" style="max-width:520px"><h1>Open shift</h1>
+{% if closing %}<div class="msg warning">The last shift is counted but waiting for approval. <a href="/shift/close/">Approve it</a> first.</div>{% else %}
+<form method="post">{% csrf_token %}<label>Opening float (cash in the drawer, KSh)</label><input name="float" value="{% if suggested is not None %}{{ suggested|ksh }}{% else %}0{% endif %}" autofocus>
+{% if suggested is not None %}<p class="small muted">Suggested from the last close.</p>{% endif %}<p><button class="btn p">Open shift and start selling</button></p></form>{% endif %}</div>{% endblock %}

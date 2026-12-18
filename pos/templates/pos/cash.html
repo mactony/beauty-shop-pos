@@ -1,0 +1,6 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block content %}<h1>Cash in / out</h1><div class="row"><div class="card" style="max-width:460px"><form method="post">{% csrf_token %}
+<label>Type</label><select name="kind"><option value="payout">Pay-out (expense)</option><option value="payin">Pay-in</option><option value="drop">Cash drop to safe</option><option value="nosale">Open drawer (no sale)</option></select>
+<label>Amount (KSh)</label><input name="amount"><label>Reason</label><input name="reason" required><label>Supervisor / owner PIN (if needed)</label><input name="pin" type="password" inputmode="numeric">
+<p><button class="btn p">Save</button> <a class="btn" href="/till/">Back to till</a></p></form></div>
+<div class="card"><h2>This shift</h2><table><tr><th>Time</th><th>Type</th><th class="n">KSh</th><th>Reason</th><th>By</th></tr>
+{% for m in moves %}<tr><td>{{ m.at|date:"H:i" }}</td><td>{{ m.get_kind_display }}</td><td class="n">{{ m.amount_c|ksh }}</td><td>{{ m.reason }}</td><td>{{ m.user.username }}{% if m.approved_by %} / {{ m.approved_by.username }}{% endif %}</td></tr>{% empty %}<tr><td colspan="5" class="muted">Nothing yet</td></tr>{% endfor %}</table></div></div>{% endblock %}

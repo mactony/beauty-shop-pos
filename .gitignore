@@ -1,0 +1,9 @@
+db.sqlite3
+.env
+staticfiles/
+__pycache__/
+*.pyc
+
+# real business files stay out of the repository
+*.xlsx
+!sample_data/sample_pricelist.xlsx

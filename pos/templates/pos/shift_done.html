@@ -1,0 +1,7 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block content %}<div class="card" style="max-width:640px"><h1>Shift closed</h1>
+<table><tr><th></th><th class="n">Expected</th><th class="n">Counted</th><th class="n">Difference</th></tr>
+<tr><td>Cash</td><td class="n">{{ shift.expected.cash|ksh }}</td><td class="n">{{ shift.counted.cash|ksh }}</td><td class="n">{{ shift.difference.cash|ksh }}</td></tr>
+<tr><td>M-Pesa</td><td class="n">{{ shift.expected.mpesa|ksh }}</td><td class="n">{{ shift.counted.mpesa|ksh }}</td><td class="n">{{ shift.difference.mpesa|ksh }}</td></tr>
+<tr><td>Card</td><td class="n">{{ shift.expected.card|ksh }}</td><td class="n">{{ shift.counted.card|ksh }}</td><td class="n">{{ shift.difference.card|ksh }}</td></tr></table>
+{% if short %}<div class="msg error mt">Shortage reported to the owner by SMS.</div>{% else %}<div class="msg success mt">No shortage above the tolerance.</div>{% endif %}
+<p class="mt"><a class="btn p" href="/shift/open/">Open a new shift</a> <a class="btn" href="/logout/">Sign out</a></p></div>{% endblock %}

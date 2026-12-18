@@ -1,0 +1,5 @@
+{% extends "pos/base.html" %}{% block top %}{% endblock %}{% block main %}<div class="center"><form method="post" class="login">{% csrf_token %}
+<h1 style="margin-bottom:4px">Screen locked</h1><p class="muted" style="margin-top:0">{{ request.user.get_full_name|default:request.user.username }}, enter your PIN to continue.</p>
+{% if err %}<div class="msg error">{{ err }}</div>{% endif %}
+<input name="pin" type="password" inputmode="numeric" maxlength="6" autofocus required><input type="hidden" name="next" value="{{ next }}">
+<button class="btn p">Unlock</button><p class="small mt"><a href="/logout/">Sign in as someone else</a></p></form></div>{% endblock %}

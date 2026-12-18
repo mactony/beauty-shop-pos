@@ -1,0 +1,7 @@
+{% extends "pos/base.html" %}{% block title %}Settings{% endblock %}{% block content %}<h1>Settings</h1><form method="post">{% csrf_token %}
+{% for title, items in groups %}<div class="card" id="{% if forloop.counter == 4 %}points{% endif %}"><h2>{{ title }}</h2><div class="form-grid">{% for it in items %}<div>
+{% if it.kind == 'bool' %}<label class="flex" style="margin-top:28px"><input type="checkbox" name="{{ it.k }}" {% if it.v %}checked{% endif %}> {{ it.label }}</label>
+{% elif it.choices %}<label>{{ it.label }}</label><select name="{{ it.k }}">{% for c in it.choices %}<option {% if c == it.v %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+{% elif it.kind == 'secret' %}<label>{{ it.label }}</label><input name="{{ it.k }}" type="password" placeholder="{{ it.v|default:'not set' }}" autocomplete="new-password">
+{% else %}<label>{{ it.label }}</label><input name="{{ it.k }}" value="{{ it.v }}">{% endif %}</div>{% endfor %}</div></div>{% endfor %}
+<p class="small muted">Double points weekdays: 0 = Monday … 6 = Sunday, comma separated. Secrets are never shown again after saving.</p><button class="btn p">Save settings</button></form>{% endblock %}

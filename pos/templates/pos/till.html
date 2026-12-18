@@ -1,0 +1,68 @@
+{% extends "pos/base.html" %}{% load static pos_tags %}{% block title %}Sell{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'pos/till.css' %}">{% endblock %}
+{% block main %}<div class="till">
+ <section class="left">
+  <div class="searchbar"><input id="q" placeholder="Scan a barcode or type a name / code  (F2)" autocomplete="off" autofocus>
+   <div id="results" class="results hidden"></div><span id="scanhint" class="small muted">Scanner and typing both work</span></div>
+  <div class="quick" id="quick">{% for p in quick %}<button class="btn sm" data-pid="{{ p.id }}" data-sku="{{ p.sku }}">{{ p.name }} · {{ p.step_ml }} ml</button>{% endfor %}</div>
+  <div class="cart"><table><thead><tr><th style="width:44%">Item</th><th class="n">Price</th><th style="width:170px;text-align:center">Quantity</th><th class="n">Discount</th><th class="n">Total</th><th></th></tr></thead>
+   <tbody id="lines"><tr class="empty"><td colspan="6">Scan or search to add items</td></tr></tbody></table></div>
+  <div id="warn" class="warnbar hidden"></div>
+ </section>
+ <aside class="right">
+  <div class="custbox" id="custbox"><div class="muted">No member on this sale</div><button class="btn sm" id="btnCust">Member (F4)</button></div>
+  <div class="totals"><div><span>Items</span><b id="tItems">0</b></div><div><span>Subtotal</span><b id="tSub">0.00</b></div>
+   <div id="rowDisc" class="hidden"><span>Discounts</span><b id="tDisc">0.00</b></div><div id="rowPts" class="hidden"><span>Points discount</span><b id="tPts">0.00</b></div>
+   <div><span>VAT incl.</span><b id="tVat">0.00</b></div><div id="rowEarn" class="hidden"><span>Points to earn</span><b id="tEarn">0</b></div>
+   <div class="grand"><span>TOTAL KSh</span><b id="tTotal">0.00</b></div></div>
+  <button class="btn g pay" id="btnPay">PAY  (F10)</button>
+  <div class="grid">
+   <button class="btn" id="btnDisc">Discount (F6)</button><button class="btn" id="btnHold">Hold (F8)</button>
+   <button class="btn" id="btnRecall">Recall (F9)</button><button class="btn" id="btnRewards">Rewards</button>
+   <button class="btn r" id="btnVoid">Void order</button><a class="btn" href="/refund/">Refund</a>
+   <a class="btn" href="/shift/cash/">Cash in/out</a><a class="btn" href="/shift/close/">End of day</a>
+  </div>
+  <div class="small muted shiftinfo">Shift opened {{ shift.opened|date:"H:i" }} · {{ shift.user.username }}</div>
+ </aside>
+</div>
+
+<div class="modal hidden" id="mPrompt"><div class="box sm"><h2>Is the customer registered for points?</h2>
+ <p class="muted">Ask: "Are you registered for points?" If yes, type their phone number and press Enter. If not, press Esc – this sale earns no points.</p>
+ <input id="pPhone" placeholder="07XX XXX XXX" inputmode="tel"><div id="pFound" class="found hidden"></div>
+ <div class="flex mt"><button class="btn p" id="pOk">Find (Enter)</button><button class="btn" id="pNo">Not registered (Esc)</button><button class="btn" id="pJoin">Join now</button></div></div></div>
+
+<div class="modal hidden" id="mJoin"><div class="box sm"><h2>Join the points club</h2>
+ <label>Phone number</label><input id="jPhone" inputmode="tel"><label>First name</label><input id="jFirst"><label>Last name (optional)</label><input id="jLast">
+ <label>Birthday (day/month, optional)</label><input id="jBday" placeholder="14/03"><label>Friend's referral code (optional)</label><input id="jRef">
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="jSms" style="width:auto"> Customer agrees to receive SMS offers</label>
+ <div class="flex mt"><button class="btn p" id="jOk">Register</button><button class="btn" data-close>Cancel</button></div></div></div>
+
+<div class="modal hidden" id="mPay"><div class="box lg"><div class="payhead"><h2>Payment</h2><div class="due">Due KSh <b id="payDue">0.00</b></div></div>
+ <div id="redeemBox" class="redeem hidden"></div>
+ <div class="tabs"><button data-tab="cash" class="on">Cash (F1)</button><button data-tab="mpesa">M-Pesa (F2)</button><button data-tab="card">Card (F3)</button><button data-tab="split">Split</button></div>
+ <div class="tab" id="tab-cash"><label>Amount received</label><input id="cashIn" inputmode="decimal"><div class="quickcash" id="quickcash"></div><div class="change">Change: KSh <b id="cashChange">0.00</b></div></div>
+ <div class="tab hidden" id="tab-mpesa">
+  <div class="mtabs"><label><input type="radio" name="mm" value="match" checked> Match incoming (default – no number or code needed)</label>
+   {% if allow_manual %}<label><input type="radio" name="mm" value="manual"> Enter code manually</label>{% endif %}</div>
+  <div id="mMatch"><div class="small muted">Payments received in the last minutes. The one with the exact amount is chosen for you.</div><div id="incList" class="inc"></div>
+   {% if sandbox %}<button class="btn sm" id="btnSim">Simulate customer payment (sandbox)</button>{% endif %}</div>
+  <div id="mManual" class="hidden"><label>M-Pesa code (10 characters)</label><input id="mCode" maxlength="10" style="text-transform:uppercase"><p class="small muted">Shown as "unconfirmed" until the same payment arrives from M-Pesa.</p></div>
+ </div>
+ <div class="tab hidden" id="tab-card"><label>Card reference / approval code</label><input id="cardRef"></div>
+ <div class="tab hidden" id="tab-split"><div class="flex"><select id="sKind"><option value="cash">Cash</option><option value="mpesa">M-Pesa (match)</option><option value="card">Card</option></select><input id="sAmt" placeholder="Amount" inputmode="decimal" style="width:130px"><button class="btn" id="sAdd">Add</button></div>
+  <table class="mt"><tbody id="sList"></tbody></table><div class="change">Left to pay: KSh <b id="sLeft">0.00</b></div></div>
+ <div id="payErr" class="msg error hidden"></div>
+ <div class="flex mt" style="justify-content:flex-end"><button class="btn" data-close>Back (Esc)</button><button class="btn g" id="payOk" style="min-width:200px">Complete sale (Enter)</button></div></div></div>
+
+<div class="modal hidden" id="mPin"><div class="box sm"><h2 id="pinTitle">Approval needed</h2><p id="pinMsg" class="muted"></p><input id="pinIn" type="password" inputmode="numeric" maxlength="6" placeholder="PIN">
+ <div class="flex mt"><button class="btn p" id="pinOk">Approve</button><button class="btn" data-close>Cancel</button></div></div></div>
+
+<div class="modal hidden" id="mDone"><div class="box sm center-t"><h2>Sale complete</h2><div class="big" id="dChange"></div><p id="dInfo" class="muted"></p>
+ <div class="flex mt" style="justify-content:center"><button class="btn" id="dPrint">Print receipt (P)</button><button class="btn p" id="dNew">New sale (Enter)</button></div></div></div>
+
+<div class="modal hidden" id="mHeld"><div class="box"><h2>Held sales</h2><table><tbody id="heldList"></tbody></table><div class="flex mt"><button class="btn" data-close>Close</button></div></div></div>
+
+<div class="modal hidden" id="mRewards"><div class="box"><h2>Rewards for points</h2><p class="muted small">Prices in points are worked out from the buying price, so a reward never makes a loss.</p><table><tbody id="rwList"></tbody></table><div class="flex mt"><button class="btn" data-close>Close</button></div></div></div>
+{% endblock %}
+{% block js %}<script>window.POS={csrf:"{{ csrf_token }}",prompt:{{ points_prompt|yesno:"true,false" }},scanMs:{{ scan_ms }},prefix:"{{ prefix|escapejs }}",mpesaDefault:"{{ mpesa_default }}",threshold:{{ threshold }}};</script>
+<script src="{% static 'pos/till.js' %}"></script>{% endblock %}

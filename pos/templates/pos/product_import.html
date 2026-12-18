@@ -1,0 +1,6 @@
+{% extends "pos/base.html" %}{% block content %}<h1>Import price list</h1><div class="card" style="max-width:700px">
+<p>Upload the stock-taking workbook (.xlsx) with the columns <b>ITEM, B.P, S.P</b> and category headings such as ELECTRONICS, TOILETRIES, PERFUMES. Your file is only read – it is never changed.</p>
+<ul class="muted"><li>No buying price → imported, flagged "Missing cost", earns no points until fixed</li><li>Two prices like 180/200 → the higher buying price is used, flagged</li>
+<li>Pack prices like 1920* → flagged, cost left empty</li><li>Buying price ≥ selling price → flagged</li><li>No selling price → imported as inactive</li><li>Opening stock is 0 – do a stock take next</li></ul>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="file" name="file" accept=".xlsx" required> <button class="btn p">Import</button></form>
+{% if res %}<div class="msg success mt">{{ res.created }} items imported · {{ res.flagged }} flagged · {{ res.inactive }} inactive. <a href="/products/?flag=any&inactive=1">Review flagged items</a></div>{% endif %}</div>{% endblock %}

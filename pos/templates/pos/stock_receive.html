@@ -1,0 +1,12 @@
+{% extends "pos/base.html" %}{% block content %}<h1>Receive stock (goods received note)</h1>
+<form method="post" class="card" id="grn">{% csrf_token %}<div class="flex"><div><label>Supplier invoice / reference</label><input name="reference"></div></div>
+<p class="small muted">Type part of the name and pick the item. Buying price is per piece (without VAT). For spray by measure, enter the ml received and the price of the whole bottle(s). The average cost updates automatically.</p>
+<table><tr><th style="width:40%">Item</th><th>Quantity (pcs or ml)</th><th>Buying price KSh</th><th>Batch</th><th>Expiry</th></tr>
+{% for i in rows %}<tr><td><input list="plist" class="pick" data-i="{{ i }}" placeholder="Search…" style="width:100%"><input type="hidden" name="p{{ i }}" id="p{{ i }}"></td><td><input name="q{{ i }}" type="number" min="0" style="width:110px"></td>
+<td><input name="c{{ i }}" style="width:120px"></td><td><input name="b{{ i }}" style="width:110px"></td><td><input name="e{{ i }}" type="date"></td></tr>{% endfor %}</table>
+<datalist id="plist"></datalist><p class="mt"><button class="btn p">Save and add to stock</button></p></form>
+<script>
+const dl=document.getElementById("plist");let map={};
+document.querySelectorAll(".pick").forEach(inp=>{inp.addEventListener("input",async()=>{const v=inp.value.trim();if(map[v]){document.getElementById("p"+inp.dataset.i).value=map[v];return;}
+if(v.length<2)return;const r=await fetch("/api/search/?q="+encodeURIComponent(v));const j=await r.json();dl.innerHTML="";(j.results||[]).forEach(p=>{const k=p.name+" ["+p.sku+"]";map[k]=p.id;const o=document.createElement("option");o.value=k;dl.appendChild(o);});});});
+</script>{% endblock %}

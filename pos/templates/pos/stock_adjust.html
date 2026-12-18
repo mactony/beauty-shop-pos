@@ -1,0 +1,7 @@
+{% extends "pos/base.html" %}{% block content %}<h1>Stock adjustment / count</h1><form method="post" class="card" style="max-width:620px">{% csrf_token %}
+<label>Item</label><input list="plist" id="pick" placeholder="Search…" style="width:100%"><input type="hidden" name="product" id="pid" required><datalist id="plist"></datalist>
+<label>Type</label><select name="mode"><option value="count">Counted quantity (set stock to this)</option><option value="adjust">Add / remove (+ or −)</option></select>
+<label>Quantity (pcs, or ml for spray)</label><input name="qty" type="number" required><label>Reason</label><select name="reason"><option>Stock take</option><option>Damaged</option><option>Expired</option><option>Theft / missing</option><option>Tester / sample</option><option>Correction</option></select>
+<label>Supervisor / owner PIN (if the value is above your limit)</label><input name="pin" type="password" inputmode="numeric"><p><button class="btn p">Save</button></p></form>
+<script>const dl=document.getElementById("plist"),inp=document.getElementById("pick");let map={};inp.addEventListener("input",async()=>{const v=inp.value.trim();if(map[v]){document.getElementById("pid").value=map[v];return;}
+if(v.length<2)return;const j=await (await fetch("/api/search/?q="+encodeURIComponent(v))).json();dl.innerHTML="";(j.results||[]).forEach(p=>{const k=p.name+" ["+p.sku+"] stock "+p.stock;map[k]=p.id;const o=document.createElement("option");o.value=k;dl.appendChild(o);});});</script>{% endblock %}

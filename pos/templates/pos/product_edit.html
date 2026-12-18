@@ -1,0 +1,24 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block content %}<h1>{% if p %}Edit {{ p.display }} <span class="muted small">{{ p.sku }}</span>{% else %}New product{% endif %}</h1>
+{% if p.flags %}<div class="msg warning">To check: {{ p.flags }}</div>{% endif %}
+<form method="post" class="card">{% csrf_token %}<div class="form-grid">
+<div><label>Name</label><input name="name" value="{{ p.name }}" required></div><div><label>Brand</label><input name="brand" value="{{ p.brand }}"></div>
+<div><label>Shade / size / scent</label><input name="variant" value="{{ p.variant }}"></div><div><label>Category</label><select name="category">{% for c in cats %}<option value="{{ c.id }}" {% if p.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+<div><label>Barcode</label><input name="barcode" value="{{ p.barcode }}"></div><div><label>Extra barcodes (comma separated)</label><input name="extra_barcodes" value="{{ p.extra_barcodes }}"></div>
+<div><label>Sold as</label><select name="sale_type"><option value="item" {% if p.sale_type == 'item' or not p %}selected{% endif %}>Item</option><option value="measured" {% if p.sale_type == 'measured' %}selected{% endif %}>By measure (spray)</option><option value="nonstock" {% if p.sale_type == 'nonstock' %}selected{% endif %}>Service / no stock</option></select></div>
+<div><label>ml per step (measured, e.g. 25)</label><input name="step_ml" type="number" min="0" value="{{ p.step_ml|default:0 }}"></div>
+<div><label>Selling price KSh (per step if measured)</label><input name="price" value="{% if p.price_c is not None %}{{ p.price_c|ksh }}{% endif %}"></div>
+<div><label>Lowest price allowed KSh</label><input name="min_price" value="{{ p.min_price_c|ksh }}"></div>
+{% if can_see_cost %}<div><label>Buying price KSh (per unit/step, without VAT)</label><input name="cost" value="{% if p.cost_c is not None %}{{ p.cost_c|ksh }}{% endif %}"></div>{% endif %}
+<div><label>Pieces per pack (buying)</label><input name="pack_size" type="number" min="1" value="{{ p.pack_size|default:1 }}"></div>
+<div><label>VAT class</label><select name="tax_class"><option value="standard">Standard 16%</option><option value="zero" {% if p.tax_class == 'zero' %}selected{% endif %}>Zero-rated</option><option value="exempt" {% if p.tax_class == 'exempt' %}selected{% endif %}>Exempt</option></select></div>
+<div><label>Supplier</label><select name="supplier"><option value="">–</option>{% for s in suppliers %}<option value="{{ s.id }}" {% if p.supplier_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+<div><label>Reorder level for new items</label><input name="reorder_level" value="{{ p.reorder_level|default_if_none:'' }}"></div><div><label>Slow-seller alert at (units)</label><input name="slow_alert_level" value="{{ p.slow_alert_level|default_if_none:'' }}"></div></div>
+<div class="flex mt">
+<label class="flex" style="margin:0"><input type="checkbox" name="active" {% if not p or p.active %}checked{% endif %}> Active</label>
+<label class="flex" style="margin:0"><input type="checkbox" name="in_rewards" {% if p.in_rewards %}checked{% endif %}> Can be a reward for points</label>
+<label class="flex" style="margin:0"><input type="checkbox" name="track_expiry" {% if p.track_expiry %}checked{% endif %}> Track expiry</label>
+<label class="flex" style="margin:0"><input type="checkbox" name="not_for_sale" {% if p.not_for_sale %}checked{% endif %}> Not for sale</label>
+<label class="flex" style="margin:0"><input type="checkbox" name="allow_below_cost" {% if p.allow_below_cost %}checked{% endif %}> Allow below cost</label>
+{% if p.flags %}<label class="flex" style="margin:0"><input type="checkbox" name="clear_flags"> Mark all flags as checked</label>{% endif %}</div>
+{% if margin is not None and can_see_cost %}<p class="muted">Margin {{ margin }}%. Items under 10% margin earn no points.</p>{% endif %}
+<p class="mt"><button class="btn p">Save</button> <a class="btn" href="/products/">Cancel</a></p></form>{% endblock %}

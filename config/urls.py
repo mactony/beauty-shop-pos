@@ -1,0 +1,37 @@
+from django.contrib import admin
+from django.urls import path
+from pos.views import auth, till, ops, manage, public
+
+urlpatterns = [
+    path("", auth.home),
+    path("login/", auth.login_view), path("lock/", auth.lock_view), path("logout/", auth.logout_view),
+    # till
+    path("till/", till.till),
+    path("api/search/", till.search), path("api/price/", till.price), path("api/customer/", till.customer),
+    path("api/customer/join/", till.customer_join), path("api/mpesa/incoming/", till.incoming),
+    path("api/mpesa/simulate/", till.simulate), path("api/approve/", till.approve), path("api/complete/", till.complete),
+    path("api/hold/", till.hold), path("api/held/", till.held), path("api/held/<int:sid>/recall/", till.recall),
+    path("api/void/", till.void),
+    path("receipt/<str:number>/", till.receipt),
+    path("shift/open/", ops.shift_open), path("shift/close/", ops.shift_close), path("shift/cash/", ops.cash),
+    path("refund/", ops.refund),
+    # back office
+    path("dashboard/", manage.dashboard), path("documents/", manage.documents), path("documents/<str:number>/", manage.document),
+    path("products/", manage.products), path("products/new/", manage.product_edit), path("products/<int:pid>/", manage.product_edit),
+    path("products/import/", manage.product_import),
+    path("stock/", manage.stock_levels), path("stock/receive/", manage.stock_receive), path("stock/adjust/", manage.stock_adjust),
+    path("stock/<int:pid>/", manage.stock_product),
+    path("customers/", manage.customers), path("customers/new/", manage.customer_new), path("customers/<int:cid>/", manage.customer_detail),
+    path("points/", manage.points_owner), path("promotions/", manage.promotions),
+    path("users/", manage.users), path("rights/", manage.user_rights), path("settings/", manage.settings_view),
+    path("mpesa/", manage.mpesa_page), path("messages/", manage.outbox), path("audit/", manage.audit_page),
+    path("reports/", manage.reports),
+    # customers
+    path("my/", public.my_login), path("my/points/", public.my_points), path("my/promotions/", public.my_promotions),
+    path("my/logout/", public.my_logout),
+    # M-Pesa callbacks (Daraja)
+    path("mpesa/cb/<str:token>/c2b/validate/", public.c2b_validate), path("mpesa/cb/<str:token>/c2b/confirm/", public.c2b_confirm),
+    path("mpesa/cb/<str:token>/stk/", public.stk_callback),
+    path("health/", public.health),
+    path("admin/", admin.site.urls),
+]

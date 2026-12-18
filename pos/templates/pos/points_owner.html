@@ -1,0 +1,16 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block title %}Points{% endblock %}{% block content %}<div class="flex" style="justify-content:space-between"><h1>Points – owner page</h1>{% if is_owner %}<a class="btn" href="/settings/#points">Change the points rules</a>{% endif %}</div>
+<div class="row"><div class="kpi"><div class="l">Members</div><div class="v">{{ members }}</div><div class="small muted">{{ share }}% of sales this month</div></div>
+<div class="kpi"><div class="l">Points owed to customers</div><div class="v">{{ bal_total }}</div><div class="small muted">worth KSh {{ liability|kshr }}</div></div>
+<div class="kpi"><div class="l">Can redeem now</div><div class="v">{{ able }}</div><div class="small muted">balance ≥ {{ cfg.redeem_threshold }}</div></div></div>
+<div class="row mt"><div class="card"><h2>Rules in use (no-loss)</h2><table>
+<tr><td>Earn</td><td>1 point per KSh {{ cfg.ksh_per_point }} (tiers: Silver ×1.25 from KSh {{ cfg.tier_silver_c|kshr }}, Gold ×1.5 from KSh {{ cfg.tier_gold_c|kshr }} a year)</td></tr>
+<tr><td>Point value</td><td>KSh {{ cfg.point_value_c|ksh }} · redeem from {{ cfg.redeem_threshold }} points in blocks of {{ cfg.redeem_block }}</td></tr>
+<tr><td>Limits</td><td>Points pay at most {{ cfg.max_share_points_pct }}% of a sale; the rest of the sale must still cover cost + {{ cfg.reward_safety_pct }}%</td></tr>
+<tr><td>Profit guard</td><td>Points earned ≤ {{ cfg.earn_cap_pct }}% of the profit of the line and of the sale; nothing on items under {{ cfg.min_margin_to_earn_pct }}% margin, at cost, or with no buying price</td></tr>
+<tr><td>Rewards</td><td>Points price = buying price × (1 + {{ cfg.reward_safety_pct }}%) ÷ point value, rounded up to 50</td></tr>
+<tr><td>Bonuses</td><td>Welcome {{ cfg.welcome_bonus }}, birthday {{ cfg.birthday_bonus }}, referral {{ cfg.referral_bonus }} each</td></tr>
+<tr><td>Expiry</td><td>Whole balance after {{ cfg.expiry_days }} days without a purchase</td></tr></table></div>
+<div class="card"><h2>This month</h2><table><tr><th>Type</th><th class="n">Count</th><th class="n">Points</th></tr>{% for m in month %}<tr><td>{{ m.kind|capfirst }}</td><td class="n">{{ m.n }}</td><td class="n">{{ m.t }}</td></tr>{% empty %}<tr><td class="muted" colspan="3">Nothing yet</td></tr>{% endfor %}</table></div></div>
+<div class="row"><div class="card"><h2>Rewards catalogue</h2><table><tr><th>Item</th><th class="n">Price</th><th class="n">Points</th><th>Points + cash</th></tr>
+{% for r in rewards %}<tr><td>{{ r.product.display }}</td><td class="n">{{ r.product.price_c|ksh }}</td><td class="n"><b>{{ r.points }}</b></td><td>{% for m, c in r.mixes %}{{ m }} + KSh {{ c|kshr }}{% if not forloop.last %} · {% endif %}{% endfor %}</td></tr>{% empty %}<tr><td colspan="4" class="muted">Tick "Can be a reward" on products with a buying price</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Latest movements</h2><table>{% for m in recent %}<tr><td>{{ m.at|date:"d/m H:i" }}</td><td><a href="/customers/{{ m.customer.id }}/">{{ m.customer.first_name }}</a></td><td>{{ m.get_kind_display }}</td><td class="n">{{ m.points }}</td></tr>{% endfor %}</table></div></div>{% endblock %}

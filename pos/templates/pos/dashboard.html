@@ -1,0 +1,14 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block title %}Dashboard{% endblock %}{% block content %}
+<div class="flex" style="justify-content:space-between"><h1>Dashboard · {{ today|date:"l d M Y" }}</h1><div class="flex"><a class="btn p" href="/till/">Open till</a><a class="btn" href="/points/">Points</a></div></div>
+<div class="row"><div class="kpi"><div class="l">Sales today</div><div class="v">KSh {{ tot.t|default:0|kshr }}</div><div class="small muted">{{ tot.n|default:0 }} sales</div></div>
+{% if can_see_cost %}<div class="kpi"><div class="l">Gross profit today</div><div class="v">KSh {{ gp|kshr }}</div></div>{% endif %}
+<div class="kpi"><div class="l">Stock alerts</div><div class="v">{{ n_alerts }}</div><div class="small"><a href="/stock/">See stock</a></div></div>
+<div class="kpi"><div class="l">Members</div><div class="v">{{ members }}</div><div class="small muted">points owed KSh {{ liability|kshr }}</div></div>
+<div class="kpi"><div class="l">To check</div><div class="v">{{ unconfirmed }} / {{ flags }}</div><div class="small muted">unconfirmed M-Pesa / flagged products</div></div></div>
+<div class="row mt"><div class="card" style="flex:2"><h2>Sales – last 14 days (KSh)</h2><div class="bars">{% for d in days %}<div title="{{ d.d }}: KSh {{ d.v|kshr }}"><span class="b" style="height:{{ d.h }}%"></span><small>{{ d.d }}</small></div>{% endfor %}</div></div>
+<div class="card"><h2>Today by payment</h2><table>{% for p in pays %}<tr><td>{{ p.kind|paykind }}</td><td class="n">{{ p.t|ksh }}</td></tr>{% empty %}<tr><td class="muted">No sales yet</td></tr>{% endfor %}</table>
+<h2 class="mt">Open shifts</h2>{% for s in open_shifts %}<div>{{ s.till }} · {{ s.user.username }} since {{ s.opened|date:"H:i" }} <span class="tag {% if s.status == 'closing' %}warn{% else %}ok{% endif %}">{{ s.status }}</span></div>{% empty %}<div class="muted">None</div>{% endfor %}</div></div>
+<div class="row"><div class="card"><h2>Stock alerts (based on how fast items sell)</h2><table><tr><th>Item</th><th>Speed</th><th class="n">Available</th><th class="n">Days left</th><th>Status</th></tr>
+{% for i in alerts %}<tr><td><a href="/stock/{{ i.product.id }}/">{{ i.product.display }}</a></td><td>{{ i.speed }}</td><td class="n">{{ i.available }}</td><td class="n">{{ i.days_left|floatformat:0|default:"–" }}</td>
+<td><span class="tag {% if i.status == 'Out' %}out{% elif i.status == 'Critical' %}bad{% elif i.status == 'Low' %}warn{% else %}info{% endif %}">{{ i.status }}</span></td></tr>{% empty %}<tr><td colspan="5" class="muted">No alerts</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Top sellers – last 7 days</h2><table>{% for t in top %}<tr><td>{{ t.product__name }}</td><td class="n">{{ t.q }}</td><td class="n">{{ t.t|ksh }}</td></tr>{% empty %}<tr><td class="muted">No sales yet</td></tr>{% endfor %}</table></div></div>{% endblock %}

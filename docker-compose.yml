@@ -1,0 +1,38 @@
+# Production-style run: PostgreSQL database + the POS web app.
+# 1. Copy .env.example to .env and fill it in.  2. docker compose up -d --build
+services:
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: pos
+      POSTGRES_USER: pos
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: ["dbdata:/var/lib/postgresql/data"]
+  web:
+    build: .
+    restart: always
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://pos:${DB_PASSWORD}@db:5432/pos
+    depends_on: [db]
+    expose: ["8000"]
+  jobs:   # daily: points expiry, eTIMS retries, repeat out-of-stock alerts (23:30 Nairobi time)
+    build: .
+    restart: always
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://pos:${DB_PASSWORD}@db:5432/pos
+    depends_on: [db]
+    command: ["sh", "-c", "while true; do now=$$(TZ=Africa/Nairobi date +%H%M); if [ \"$$now\" = \"2330\" ]; then python manage.py daily_jobs; sleep 61; fi; sleep 30; done"]
+  caddy:  # HTTPS in front of the app; gets a free certificate for DOMAIN automatically
+    image: caddy:2
+    restart: always
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddydata:/data"]
+    depends_on: [web]
+volumes:
+  dbdata:
+  caddydata:

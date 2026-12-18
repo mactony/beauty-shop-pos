@@ -1,0 +1,11 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block content %}<div class="flex" style="justify-content:space-between"><h1>{% if s.kind == 'credit' %}Credit note{% else %}Sale{% endif %} {{ s.number }}</h1>
+<div class="flex"><a class="btn" href="/receipt/{{ s.number }}/" target="_blank">Receipt</a>{% if s.kind == 'sale' %}<a class="btn" href="/refund/?number={{ s.number }}">Refund</a>{% endif %}</div></div>
+<div class="row"><div class="card" style="flex:2"><table><tr><th>Item</th><th class="n">Qty</th><th class="n">Price</th><th>Promotion / reward</th><th class="n">Total</th>{% if can_see_cost %}<th class="n">Cost</th>{% endif %}<th class="n">Points</th></tr>
+{% for l in lines %}<tr><td>{{ l.product.display }}</td><td class="n">{{ l.qty_label }}</td><td class="n">{{ l.regular_price_c|ksh }}</td><td>{{ l.promo }}{% if l.manual_pct %} {{ l.manual_pct|floatformat }}% off{% endif %}{% if l.reward_points %} reward {{ l.reward_points }} pts{% endif %}</td>
+<td class="n">{{ l.total_c|ksh }}</td>{% if can_see_cost %}<td class="n">{{ l.cost_c|ksh }}</td>{% endif %}<td class="n">{{ l.points_earned }}</td></tr>{% endfor %}</table></div>
+<div class="card"><p>{{ s.at|date:"d/m/Y H:i" }} · {{ s.user.username }} · {{ s.get_status_display }}</p><p>Total <b>KSh {{ s.total_c|ksh }}</b> · VAT {{ s.vat_c|ksh }}{% if s.points_discount_c %} · points discount {{ s.points_discount_c|ksh }}{% endif %}</p>
+{% if s.customer %}<p>Member <a href="/customers/{{ s.customer.id }}/">{{ s.customer }}</a> ({{ s.tier }})</p>{% endif %}
+<h3>Payments</h3>{% for p in pays %}<div>{{ p.get_kind_display }} {{ p.amount_c|ksh }} {{ p.reference }} {% if not p.confirmed %}<span class="tag warn">unconfirmed</span>{% endif %}</div>{% endfor %}
+<h3 class="mt">Points</h3>{% for m in pm %}<div>{{ m.get_kind_display }} {{ m.points }}</div>{% empty %}<div class="muted">None</div>{% endfor %}
+{% if cns %}<h3 class="mt">Credit notes</h3>{% for c in cns %}<div><a href="/documents/{{ c.number }}/">{{ c.number }}</a> KSh {{ c.total_c|ksh }}</div>{% endfor %}{% endif %}
+<p class="small muted mt">eTIMS: {{ s.etims_status }} {{ s.etims_number }}</p></div></div>{% endblock %}

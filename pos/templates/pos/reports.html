@@ -1,0 +1,9 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block title %}Reports{% endblock %}{% block content %}<h1>Reports</h1>
+<form class="toolbar"><input type="date" name="from" value="{{ f|date:'Y-m-d' }}"><input type="date" name="to" value="{{ t|date:'Y-m-d' }}"><button class="btn p">Run</button><button type="button" class="btn" onclick="print()">Print</button></form>
+<div class="row"><div class="kpi"><div class="l">Net sales</div><div class="v">KSh {{ tot.t|default:0|kshr }}</div></div><div class="kpi"><div class="l">VAT included</div><div class="v">KSh {{ tot.v|default:0|kshr }}</div></div>
+<div class="kpi"><div class="l">Points discounts</div><div class="v">KSh {{ tot.p|default:0|kshr }}</div></div>{% if can_see_cost %}<div class="kpi"><div class="l">Gross profit</div><div class="v">KSh {{ gp|kshr }}</div></div>{% endif %}</div>
+<div class="row mt"><div class="card"><h2>By day</h2><table><tr><th>Day</th><th class="n">Sales</th><th class="n">KSh</th></tr>{% for d in by_day %}<tr><td>{{ d.d|date:"D d/m" }}</td><td class="n">{{ d.n }}</td><td class="n">{{ d.t|ksh }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>By category</h2><table>{% for c in by_cat %}<tr><td>{{ c.product__category__name }}</td><td class="n">{{ c.t|ksh }}</td></tr>{% endfor %}</table>
+<h2 class="mt">By cashier</h2><table>{% for c in by_user %}<tr><td>{{ c.user__username }}</td><td class="n">{{ c.n }}</td><td class="n">{{ c.t|ksh }}</td></tr>{% endfor %}</table>
+<h2 class="mt">By payment</h2><table>{% for p in pays %}<tr><td>{{ p.kind|paykind }}</td><td class="n">{{ p.t|ksh }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Top 25 items</h2><table>{% for x in top %}<tr><td>{{ x.product__name }}</td><td class="n">{{ x.q }}</td><td class="n">{{ x.t|ksh }}</td></tr>{% endfor %}</table></div></div>{% endblock %}

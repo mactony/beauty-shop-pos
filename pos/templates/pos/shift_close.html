@@ -1,0 +1,14 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block content %}<h1>End of day – {{ shift.till }}</h1><div class="row">
+<div class="card"><h2>Count the money</h2><form method="post">{% csrf_token %}
+<label>Cash counted (KSh)</label><input name="cash" required value="{% if shift.counted %}{{ shift.counted.cash|ksh }}{% endif %}">
+<label>M-Pesa on the statement (KSh)</label><input name="mpesa" value="{% if shift.counted %}{{ shift.counted.mpesa|ksh }}{% else %}{{ exp.mpesa|ksh }}{% endif %}">
+<label>Card (KSh)</label><input name="card" value="{% if shift.counted %}{{ shift.counted.card|ksh }}{% else %}{{ exp.card|ksh }}{% endif %}">
+{% if not can_approve %}<label>Supervisor / owner PIN to approve (or leave empty to send for approval)</label><input name="pin" type="password" inputmode="numeric">{% endif %}
+<p class="small muted">The cash expected is shown only after you count (blind count). A shortage above KSh {{ tol|kshr }} sends an SMS to the owner.</p>
+<button class="btn p">Close shift</button></form></div>
+<div class="card"><h2>Shift</h2><p>Opened {{ shift.opened|date:"d/m/Y H:i" }} by {{ shift.user.username }}<br>Float KSh {{ shift.opening_float_c|ksh }}</p>
+{% if shift.counted %}<table><tr><th></th><th class="n">Expected</th><th class="n">Counted</th><th class="n">Difference</th></tr>
+<tr><td>Cash</td><td class="n">{{ shift.expected.cash|ksh }}</td><td class="n">{{ shift.counted.cash|ksh }}</td><td class="n">{{ shift.difference.cash|ksh }}</td></tr>
+<tr><td>M-Pesa</td><td class="n">{{ shift.expected.mpesa|ksh }}</td><td class="n">{{ shift.counted.mpesa|ksh }}</td><td class="n">{{ shift.difference.mpesa|ksh }}</td></tr>
+<tr><td>Card</td><td class="n">{{ shift.expected.card|ksh }}</td><td class="n">{{ shift.counted.card|ksh }}</td><td class="n">{{ shift.difference.card|ksh }}</td></tr></table>{% endif %}
+<p class="mt"><a class="btn sm" href="/shift/cash/">Cash in / out</a> <a class="btn sm" href="/till/">Back to till</a></p></div></div>{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block content %}<h1>{{ p.display }} <span class="muted small">{{ p.sku }}</span></h1>
+<div class="row"><div class="kpi"><div class="l">On hand</div><div class="v">{{ on_hand }} {{ p.unit_label }}</div></div><div class="kpi"><div class="l">Speed</div><div class="v">{{ info.speed }}</div><div class="small muted">{{ info.per_day_units|floatformat:2 }} a day</div></div>
+<div class="kpi"><div class="l">Status</div><div class="v">{{ info.status }}</div><div class="small muted">reorder at {{ info.levels.0 }}</div></div></div>
+<div class="card mt"><h2>Movements</h2><table><tr><th>Date</th><th>Type</th><th class="n">Qty</th><th>Reference</th><th>Reason</th><th>By</th></tr>
+{% for m in moves %}<tr><td>{{ m.at|date:"d/m/Y H:i" }}</td><td>{{ m.get_kind_display }}</td><td class="n">{{ m.qty }}</td><td>{{ m.reference }}</td><td>{{ m.reason }}</td><td>{{ m.user.username|default:"" }}</td></tr>{% empty %}<tr><td colspan="6" class="muted">No movements</td></tr>{% endfor %}</table></div>{% endblock %}

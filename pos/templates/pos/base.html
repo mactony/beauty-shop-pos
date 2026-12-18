@@ -1,0 +1,7 @@
+{% load static pos_tags %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ shop_name }}{% endblock %} · POS</title><link rel="icon" href="{% static 'pos/icon.svg' %}"><link rel="stylesheet" href="{% static 'pos/app.css' %}">{% block head %}{% endblock %}</head>
+<body>{% block top %}<header class="top"><div class="brand">{{ shop_name }}<small>{{ till_name }} · Point of sale</small></div>
+<nav>{% for label, url in menu %}<a href="{{ url }}" class="{% if request.path|slice:':4' == url|slice:':4' %}on{% endif %}">{{ label }}</a>{% endfor %}</nav>
+<div class="who">{{ request.user.get_full_name|default:request.user.username }} · {{ role|capfirst }}<a href="/lock/">Lock</a><a href="/logout/">Sign out</a></div></header>{% endblock %}
+{% block main %}<main>{% if messages %}<div class="msgs">{% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+{% block content %}{% endblock %}</main>{% endblock %}{% block js %}{% endblock %}</body></html>

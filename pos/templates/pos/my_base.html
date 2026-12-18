@@ -1,0 +1,6 @@
+{% load static %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ shop_name }} · My points</title>
+<link rel="icon" href="{% static 'pos/icon.svg' %}"><link rel="stylesheet" href="{% static 'pos/app.css' %}"><style>.mtop{background:var(--navy);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}.mtop a{color:#9fc1ff}
+.wrap{max-width:560px;margin:0 auto;padding:16px}.ring{height:12px;background:#e5eaf2;border-radius:99px;overflow:hidden}.ring span{display:block;height:100%;background:var(--orange)}
+.bal{font-size:40px;font-weight:800;color:var(--navy)}.promo{border-left:4px solid var(--orange)}</style></head><body>
+<div class="mtop"><b>{{ shop_name }}</b><span><a href="/my/promotions/">Offers</a>{% if c %} · <a href="/my/points/">My points</a> · <a href="/my/logout/">Sign out</a>{% endif %}</span></div>
+<div class="wrap">{% if messages %}{% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}{% endif %}{% block content %}{% endblock %}</div></body></html>

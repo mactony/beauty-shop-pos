@@ -1,0 +1,12 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block content %}<h1>Refund / return</h1>
+<form class="toolbar"><input name="number" value="{{ number }}" placeholder="Receipt number e.g. POS1-000123" autofocus><button class="btn p">Find sale</button></form>
+{% if number and not sale %}<div class="msg error">No sale with this number</div>{% endif %}
+{% if sale %}<div class="card"><h2>{{ sale.number }} · {{ sale.at|date:"d/m/Y H:i" }} · KSh {{ sale.total_c|ksh }} {% if sale.customer %}· member {{ sale.customer.masked_phone }}{% endif %} <span class="tag">{{ sale.get_status_display }}</span></h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="number" value="{{ sale.number }}"><input type="hidden" name="go" value="1">
+<table><tr><th>Item</th><th class="n">Sold</th><th class="n">Paid</th><th class="n">Can return</th><th>Return</th><th>Condition</th></tr>
+{% for r in rows %}<tr><td>{{ r.l.product.display }}{% if r.l.promo %} <span class="tag info">{{ r.l.promo }}</span>{% endif %}{% if r.l.reward_points %} <span class="tag warn">reward</span>{% endif %}</td><td class="n">{{ r.l.qty_label }}</td><td class="n">{{ r.l.total_c|ksh }}</td><td class="n">{{ r.left }}</td>
+<td><input type="number" name="q{{ r.l.id }}" min="0" max="{{ r.left }}" value="0" style="width:80px"></td>
+<td><select name="c{{ r.l.id }}"><option value="unopened">Unopened – back to stock</option><option value="opened">Opened</option><option value="faulty">Faulty</option><option value="damaged">Damaged</option></select></td></tr>{% endfor %}</table>
+<p class="small muted">The refund is worked out by re-pricing what the customer keeps with the same promotions and points rules, so the shop never refunds more than it should. Returns after {{ days }} days and opened cosmetics need the owner's PIN.</p>
+<label>Supervisor / owner PIN (if asked)</label><input name="pin" type="password" inputmode="numeric" style="max-width:200px">
+<p><button class="btn p">Work out and give refund</button></p></form></div>{% endif %}{% endblock %}

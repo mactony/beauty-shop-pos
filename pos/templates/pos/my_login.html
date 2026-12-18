@@ -1,0 +1,5 @@
+{% extends "pos/my_base.html" %}{% block content %}<div class="card"><h1>Check your points</h1><form method="post">{% csrf_token %}
+<label>Your phone number</label><input name="phone" value="{{ phone }}" inputmode="tel" placeholder="07XX XXX XXX" style="width:100%" required>
+{% if step == 'code' %}<label>6-digit code from SMS</label><input name="code" inputmode="numeric" maxlength="6" style="width:100%" autofocus>{% endif %}
+<p><button class="btn p" style="width:100%">{% if step == 'code' %}Sign in{% else %}Send me a code{% endif %}</button></p></form>
+<p class="small muted">Not a member? Give your phone number at the till next time you buy – it's free. You earn points on every purchase.</p></div>{% endblock %}

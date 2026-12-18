@@ -1,0 +1,16 @@
+{% load pos_tags %}<!doctype html><html><head><meta charset="utf-8"><title>Receipt {{ s.number }}</title>
+<style>body{font-family:"Courier New",monospace;font-size:12.5px;margin:0;background:#eef1f5}.r{width:300px;margin:16px auto;background:#fff;padding:14px 12px;box-shadow:0 2px 8px #0002}
+.c{text-align:center}.b{font-weight:700}hr{border:0;border-top:1px dashed #555;margin:7px 0}table{width:100%;border-collapse:collapse}td{padding:1px 0;vertical-align:top}.n{text-align:right;white-space:nowrap}
+.btns{text-align:center;margin:10px}.btns a,.btns button{font:14px system-ui;padding:8px 14px;margin:0 4px;border-radius:7px;border:1px solid #bbb;background:#fff;cursor:pointer;color:#111;text-decoration:none}
+@media print{body{background:#fff}.r{box-shadow:none;margin:0;width:72mm}.btns{display:none}}</style></head><body><div class="r">
+<div class="c b" style="font-size:15px">{{ cfg.shop_name }}</div><div class="c">{{ cfg.shop_address }}<br>Tel {{ cfg.shop_phone }} · PIN {{ cfg.kra_pin }}</div><hr>
+<div>{% if s.kind == "credit" %}<b>CREDIT NOTE</b> for {{ s.original.number }}<br>{% endif %}No: {{ s.number }}<br>{{ s.at|date:"d/m/Y H:i" }} · {{ s.till }} · {{ s.user.get_full_name|default:s.user.username }}</div><hr>
+<table>{% for l in lines %}<tr><td colspan="2">{{ l.product.display }}</td></tr><tr><td>&nbsp;{% if l.product.sale_type == "measured" %}{{ l.qty_label }} @ {{ l.regular_price_c|kshr }}/{{ l.product.step_ml }} ml{% else %}{{ l.qty_label }} x {{ l.regular_price_c|kshr }}{% endif %}{% if l.promo %}<br>&nbsp;<i>{{ l.promo }}</i>{% endif %}{% if l.reward_points %}<br>&nbsp;<i>Reward: {{ l.reward_points }} pts</i>{% endif %}</td><td class="n">{{ l.total_c|ksh }}</td></tr>{% endfor %}</table><hr>
+<table>{% if s.sale_discount_c %}<tr><td>Sale discount</td><td class="n">-{{ s.sale_discount_c|ksh }}</td></tr>{% endif %}
+{% if s.points_discount_c %}<tr><td>Points discount</td><td class="n">-{{ s.points_discount_c|ksh }}</td></tr>{% endif %}
+<tr class="b"><td>TOTAL</td><td class="n">KSh {{ s.total_c|ksh }}</td></tr>{% if cfg.vat_registered %}<tr><td>incl. VAT {{ cfg.vat_rate_pct }}%</td><td class="n">{{ s.vat_c|ksh }}</td></tr>{% endif %}
+{% for p in pays %}<tr><td>{{ p.get_kind_display }}{% if p.reference %} {{ p.reference }}{% endif %}{% if not p.confirmed %} (unconfirmed){% endif %}</td><td class="n">{% if p.tendered_c > p.amount_c %}{{ p.tendered_c|ksh }}{% else %}{{ p.amount_c|ksh }}{% endif %}</td></tr>
+{% if p.change_c %}<tr><td>Change</td><td class="n">{{ p.change_c|ksh }}</td></tr>{% endif %}{% endfor %}</table>
+{% if s.customer %}<hr><div>Member {{ s.customer.masked_phone }} ({{ s.tier }})<br>{% if s.kind == "sale" %}Points earned: {{ s.points_earned }}{% if s.points_used %} · used: {{ s.points_used }}{% endif %}{% else %}Points returned: {{ s.points_used|neg }} · taken back: {{ s.points_earned|neg }}{% endif %}<br>Balance now: {{ balance }}</div>{% endif %}
+<hr><div class="small">eTIMS: {{ s.etims_number|default:s.etims_status }}</div><div class="c" style="margin-top:6px">{{ cfg.receipt_footer }}<br><span style="font-size:11px">{{ cfg.return_policy }}</span></div></div>
+<div class="btns"><button onclick="print()">Print</button><a href="/till/">Back to till</a></div>{% if request.GET.print %}<script>print()</script>{% endif %}</body></html>

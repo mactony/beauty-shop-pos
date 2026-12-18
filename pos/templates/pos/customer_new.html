@@ -1,0 +1,6 @@
+{% extends "pos/base.html" %}{% block content %}<h1>Register member</h1><form method="post" class="card" style="max-width:560px">{% csrf_token %}
+<label>Phone number (member ID)</label><input name="phone" required placeholder="07XX XXX XXX"><label>First name</label><input name="first_name" required><label>Last name</label><input name="last_name">
+<div class="flex"><div><label>Birthday day</label><input name="bday" type="number" min="1" max="31" style="width:90px"></div><div><label>Month</label><input name="bmonth" type="number" min="1" max="12" style="width:90px"></div></div>
+<label>Referral code of the friend who sent them (optional)</label><input name="referral">
+<label class="flex"><input type="checkbox" name="consent_sms"> Agrees to SMS offers</label><label class="flex"><input type="checkbox" name="consent_whatsapp"> Agrees to WhatsApp offers</label>
+<p class="small muted">Service messages (points earned) are always sent. Offers only with consent (Kenya Data Protection Act).</p><button class="btn p">Register</button></form>{% endblock %}
