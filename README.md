@@ -1,5 +1,12 @@
 # Beauty Shop POS – web app (Stage 1)
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/mactony/beauty-shop-pos?quickstart=1)
+
+**Fastest way to try it:** click the button above. GitHub builds the app (about 3 minutes) and opens it in a
+browser tab. Sign in as **owner / PIN 2468** (sample cashier: cashier1 / 1111, supervisor: super1 / 2222).
+It uses an invented sample price list; import your real one from *Products → Import price list*.
+If the app tab doesn't open by itself, open the **Ports** tab at the bottom and click the globe next to port 8000.
+
 A full web app: staff open it in a browser by its web address, on the till PC, a laptop or a tablet.
 Customers check their points on their phone at `/my/`.
 
