@@ -3,7 +3,8 @@
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/mactony/beauty-shop-pos?quickstart=1)
 
 **Fastest way to try it:** click the button above. GitHub builds the app (about 3 minutes) and opens it in a
-browser tab. Sign in as **owner / PIN 2468** (sample cashier: cashier1 / 1111, supervisor: super1 / 2222).
+browser tab. Sign in as **owner / PIN 1111** (sample cashier: cashier1 / 1111, supervisor: super1 / 1111).
+All three demo PINs are 1111 for easy testing – give each person their own PIN before real use (*Users & rights*).
 It uses an invented sample price list; import your real one from *Products → Import price list*.
 If the app tab doesn't open by itself, open the **Ports** tab at the bottom and click the globe next to port 8000.
 
@@ -26,7 +27,7 @@ python -m venv venv
 venv\Scripts\activate            (Mac: source venv/bin/activate)
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py setup_shop --pin 2468
+python manage.py setup_shop --pin 1111
 python manage.py import_pricelist "path\to\Stock_TakingAutoRecovered.xlsx"
 python manage.py seed_demo
 python manage.py runserver
@@ -36,9 +37,9 @@ python manage.py runserver
 
 | Who | User name | PIN |
 |---|---|---|
-| Owner | owner | the PIN you chose above |
+| Owner | owner | 1111 (the PIN in the command above) |
 | Sample cashier | cashier1 | 1111 |
-| Sample supervisor | super1 | 2222 |
+| Sample supervisor | super1 | 1111 |
 
 The price-list file is only read, never changed. `seed_demo` adds sample members, opening stock,
 two promotions and rewards so you can try everything; every sample record is marked "sample".

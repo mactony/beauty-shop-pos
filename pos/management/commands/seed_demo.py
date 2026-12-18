@@ -24,7 +24,7 @@ class Command(BaseCommand):
             self.stdout.write(f"Removed sample data ({n} records). Products with sales are kept.")
             return
         importer.ensure_categories()
-        for uname, role, pin, name in [("cashier1", "cashier", "1111", "Mary (sample)"), ("super1", "supervisor", "2222", "Peter (sample)")]:
+        for uname, role, pin, name in [("cashier1", "cashier", "1111", "Mary (sample)"), ("super1", "supervisor", "1111", "Peter (sample)")]:
             u, _ = User.objects.get_or_create(username=uname, defaults={"first_name": name})
             u.set_unusable_password()
             u.save()
@@ -61,4 +61,4 @@ class Command(BaseCommand):
             p.in_rewards = True
             p.save(update_fields=["in_rewards"])
         MpesaIncoming.objects.get_or_create(code="SAMPLE0001", defaults=dict(amount_c=50000, sender="JANE WANJIRU", phone="254712345678", source="simulator"))
-        self.stdout.write(self.style.SUCCESS("Sample data added. Cashier: cashier1 / PIN 1111, Supervisor: super1 / PIN 2222."))
+        self.stdout.write(self.style.SUCCESS("Sample data added. Cashier: cashier1 / PIN 1111, Supervisor: super1 / PIN 1111."))
