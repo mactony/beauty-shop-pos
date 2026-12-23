@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path
-from pos.views import auth, till, ops, manage, public, extra
+from pos.views import auth, till, ops, manage, public, extra, data as dataviews
 
 urlpatterns = [
     path("", auth.home),
@@ -45,5 +45,9 @@ urlpatterns = [
     path("reports/<str:key>/", extra.report_view),
     path("display/", extra.display), path("api/mpesa/stk/", extra.stk),
     path("sms/cb/<str:token>/inbound/", extra.sms_inbound),
+    path("data/", dataviews.home), path("data/upload/", dataviews.upload), path("data/map/", dataviews.mapping),
+    path("data/batch/<int:bid>/", dataviews.batch), path("data/template/<str:kind>/", dataviews.template),
+    path("data/export/", dataviews.export), path("data/backup/", dataviews.backup), path("data/backups/<str:name>", dataviews.backup_file),
+    path("data/restore/", dataviews.restore), path("data/clear/", dataviews.clear),
     path("admin/", admin.site.urls),
 ]

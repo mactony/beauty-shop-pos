@@ -7,12 +7,13 @@ MENU = [  # (label, url, action needed or None)
     ("Products", "/products/", None),
     ("Stock", "/stock/", None),
     ("Purchasing", "/purchasing/", "receive_stock"),
-    ("Customers & points", "/customers/", "manage_members"),
+    ("Customers", "/customers/", "manage_members"),
     ("Promotions", "/promotions/", "edit_products"),
     ("M-Pesa", "/mpesa/", "reports_all"),
     ("Reports", "/reports/", "reports_all"),
     ("Users & rights", "/users/", "settings"),
     ("Settings", "/settings/", "settings"),
+    ("Data", "/data/", "settings"),
 ]
 
 

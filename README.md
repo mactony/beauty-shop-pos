@@ -81,6 +81,15 @@ Daily jobs (birthday points, points expiry, eTIMS retries, repeat out-of-stock S
 in the `jobs` service. Back up the database every night:
 `docker compose exec db pg_dump -U pos pos > backup-$(date +%F).sql` (Tool: Terminal; add it to cron).
 
+## Your data (owner: menu → Data)
+
+* **Import:** upload an Excel (.xlsx or .xls), CSV, or another POS's database file (SQLite .db – Aronium's file is recognised).
+  Choose what it contains (products, customers with points, suppliers, stock count), check the matched columns, press
+  **Preview changes**, then **Import**. Every import can be undone from *Past imports*.
+* **Backup:** *Backup & restore → Download backup now* gives one .json file with everything. Restoring a backup replaces all data.
+* **Delete data:** remove the sample data, the sales history, all shop data, or do a factory reset. You need to type DELETE and
+  your owner PIN, and a backup is made automatically first.
+
 ## Cash drawer, customer screen and labels
 
 * **Cash drawer:** plug the drawer into the receipt printer and, in the printer's Windows driver settings

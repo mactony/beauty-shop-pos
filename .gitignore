@@ -7,3 +7,4 @@ __pycache__/
 # real business files stay out of the repository
 *.xlsx
 !sample_data/sample_pricelist.xlsx
+backups/

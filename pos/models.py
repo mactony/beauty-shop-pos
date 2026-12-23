@@ -94,9 +94,26 @@ class Supplier(models.Model):
     email = models.EmailField(blank=True)
     address = models.CharField(max_length=160, blank=True)
     active = models.BooleanField(default=True)
+    import_batch = models.ForeignKey("ImportBatch", null=True, blank=True, on_delete=models.SET_NULL, related_name="suppliers")
 
     def __str__(self):
         return self.name
+
+
+class ImportBatch(models.Model):
+    """One run of the data importer, so it can be reviewed or undone."""
+    kind = models.CharField(max_length=12)
+    filename = models.CharField(max_length=120, blank=True)
+    at = models.DateTimeField(default=timezone.now)
+    user = models.ForeignKey(U, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created = models.PositiveIntegerField(default=0)
+    updated = models.PositiveIntegerField(default=0)
+    skipped = models.PositiveIntegerField(default=0)
+    errors = models.JSONField(default=list, blank=True)
+    undone = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-at"]
 
 
 class Product(models.Model):
@@ -118,6 +135,7 @@ class Product(models.Model):
     cost_c = models.PositiveIntegerField(null=True, blank=True, help_text="average buying price in cents per selling unit/step, without reclaimable VAT")
     tax_class = models.CharField(max_length=10, choices=TAX, default="standard")
     supplier = models.ForeignKey(Supplier, null=True, blank=True, on_delete=models.SET_NULL)
+    import_batch = models.ForeignKey(ImportBatch, null=True, blank=True, on_delete=models.SET_NULL, related_name="products")
     reorder_level = models.IntegerField(null=True, blank=True, help_text="manual level for new items (base units)")
     slow_alert_level = models.IntegerField(null=True, blank=True, help_text="override slow-seller alert (base units)")
     track_expiry = models.BooleanField(default=False)
@@ -201,6 +219,7 @@ class Customer(models.Model):
     sample = models.BooleanField(default=False)
     credit_limit_c = models.IntegerField(default=0, help_text="0 = no credit allowed")
     opted_out_at = models.DateTimeField(null=True, blank=True, help_text="replied STOP / asked for no offers")
+    import_batch = models.ForeignKey("ImportBatch", null=True, blank=True, on_delete=models.SET_NULL, related_name="customers")
 
     def __str__(self):
         return f"{self.first_name} {self.last_name[:1] + '.' if self.last_name else ''} ({self.masked_phone})".strip()

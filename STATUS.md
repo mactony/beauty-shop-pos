@@ -19,7 +19,7 @@ Requirement groups refer to "Beauty Shop POS Requirements v2". ✔ = working and
 | RPT Reports | ✔ | 17 reports, each printable as PDF and **downloadable as Excel**: sales by day / product / category / cashier, busy hours, payments, discounts, returns, VAT, stock value, dead stock, expiry, points owed, credit owed, shifts, purchases, coupons |
 | SEC Security | ✔ | PIN sign-in, lockouts, idle lock, per-user rights deck, approvals by PIN, audit log that cannot be edited |
 | HW Hardware | ✔ | Keyboard-wedge scanners, browser receipt and label printing, customer screen. Cash drawer: set the receipt printer driver to "open drawer on print" (see README) |
-| DAT Data | ✔ | Import, sample data marked and removable, PostgreSQL, nightly backup command, first-start set-up for hosting |
+| DAT Data | ✔ | **Data page (owner):** import products, customers with points, suppliers or stock counts from Excel (.xlsx/.xls), CSV or another POS database (SQLite – Aronium recognised) with column matching, preview and undo; Excel export; one-click backup and restore; delete sample data, sales history, all shop data or a full factory reset (owner PIN + typing DELETE, automatic backup first) |
 | LOY Loyalty | ✔ | No-loss engine (Appendix D), tiers, multipliers, double-points days, rewards, redemption guard, welcome / birthday / referral, expiry, owner and customer points pages |
 | GRW Growth | ✔ | **SMS campaigns** to consenting members only (all / tier / birthday month / category buyers / can redeem), **win-back** for members who stopped buying, bonus points and personal one-time coupons, results per campaign, STOP replies |
 

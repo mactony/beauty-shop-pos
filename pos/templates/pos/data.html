@@ -1,0 +1,28 @@
+{% extends "pos/base.html" %}{% block title %}Data{% endblock %}{% block content %}<h1>Data – import, backup and clear</h1>
+<div class="tabsbar"><a href="?tab=import" class="{% if tab == 'import' %}on{% endif %}">Import</a><a href="?tab=history" class="{% if tab == 'history' %}on{% endif %}">Past imports</a>
+<a href="?tab=backup" class="{% if tab == 'backup' %}on{% endif %}">Backup & restore</a><a href="?tab=clear" class="{% if tab == 'clear' %}on{% endif %}">Delete data</a></div>
+{% if tab == 'import' %}<div class="row"><div class="card" style="flex:2"><h2>Upload a file</h2>
+<p>Bring in products, customers (with points balances), suppliers or stock counts from:</p>
+<ul><li><b>Excel</b> (.xlsx or older .xls) – any sheet, any column names</li><li><b>CSV</b> (.csv, comma, semicolon or tab separated)</li>
+<li><b>Another POS database</b> – SQLite files (.db / .sqlite). Aronium's database file is recognised: products come in with their barcodes, groups and stock.</li></ul>
+<form method="post" action="/data/upload/" enctype="multipart/form-data" class="flex">{% csrf_token %}<input type="file" name="file" accept=".csv,.txt,.xlsx,.xlsm,.xls,.db,.sqlite,.sqlite3,.json" required><button class="btn p">Upload and continue</button></form>
+<p class="small muted mt">Next you choose what the file contains and match its columns (they are matched for you where the names are clear). You see a preview of every change before anything is saved, and you can undo an import later.</p></div>
+<div class="card"><h2>Empty templates</h2><p class="small muted">Fill these in Excel if you are starting from scratch.</p>{% for k, label in kinds %}<div><a href="/data/template/{{ k }}/">{{ label }} (.xlsx)</a></div>{% endfor %}
+<h2 class="mt">Export</h2><p class="small muted">All products, customers, suppliers and sales in one Excel file, in the same columns the importer reads.</p><a class="btn" href="/data/export/">Download Excel</a></div></div>{% endif %}
+{% if tab == 'history' %}<div class="card"><table><tr><th>When</th><th>What</th><th>File</th><th>By</th><th class="n">Added</th><th class="n">Updated</th><th class="n">Skipped</th><th></th></tr>
+{% for b in batches %}<tr><td>{{ b.at|date:"d/m/Y H:i" }}</td><td>{{ b.kind|capfirst }}</td><td>{{ b.filename }}</td><td>{{ b.user.username|default:"" }}</td><td class="n">{{ b.created }}</td><td class="n">{{ b.updated }}</td><td class="n">{{ b.skipped }}</td>
+<td><a class="btn sm" href="/data/batch/{{ b.id }}/">Details</a>{% if b.undone %} <span class="tag">undone</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="8" class="muted">No imports yet</td></tr>{% endfor %}</table></div>{% endif %}
+{% if tab == 'backup' %}<div class="row"><div class="card"><h2>Make a backup</h2><p>One file with everything: products, stock, sales, customers and points, users with their PINs, settings and the audit log. Keep it somewhere safe (e.g. Google Drive).</p>
+<a class="btn p" href="/data/backup/">Download backup now (.json)</a><p class="small muted mt">A backup is also made automatically before any delete or restore.</p>
+<h2 class="mt">Saved on the server</h2><table>{% for b in backups %}<tr><td><a href="/data/backups/{{ b.name }}">{{ b.name }}</a></td><td class="n small">{{ b.size }} KB</td><td><a class="btn sm" href="/data/restore/?saved={{ b.name }}">Restore</a></td></tr>{% empty %}<tr><td class="muted">None yet</td></tr>{% endfor %}</table>
+<p class="small muted">On free hosting the server's own copies can disappear when it restarts – always download a copy too.</p></div>
+<div class="card"><h2>Restore a backup</h2><p>Replaces <b>all</b> data in the system with the backup. Upload a backup file made by this system:</p>
+<form method="post" action="/data/upload/" enctype="multipart/form-data">{% csrf_token %}<input type="file" name="file" accept=".json" required> <button class="btn">Upload backup</button></form></div></div>{% endif %}
+{% if tab == 'clear' %}<div class="row"><div class="card" style="flex:2"><h2>Delete data and leave the system clean</h2>
+<form method="post" action="/data/clear/" onsubmit="return confirm('Delete this data now? A backup is saved first.')">{% csrf_token %}
+{% for k, lt in levels %}<label class="choice"><input type="radio" name="level" value="{{ k }}" {% if forloop.first %}checked{% endif %}><span><b>{{ lt.0 }}</b><br><span class="small muted">{{ lt.1 }}</span></span></label>{% endfor %}
+<div class="flex mt"><div><label>Type DELETE</label><input name="confirm" autocomplete="off" style="width:140px"></div><div><label>Your owner PIN</label><input name="pin" type="password" inputmode="numeric" style="width:140px"></div></div>
+<div class="msg warning mt">KRA expects sales records to be kept for 5 years. Download a backup before deleting sales and keep it.</div><button class="btn r">Delete</button></form></div>
+<div class="card"><h2>In the system now</h2><table>{% for k, v in counts.items %}<tr><td>{{ k|capfirst }}</td><td class="n">{{ v }}</td></tr>{% endfor %}</table></div></div>{% endif %}
+<style>.tabsbar{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}.tabsbar a{padding:10px 16px;border-radius:8px 8px 0 0;color:var(--text);font-weight:600}.tabsbar a.on{background:#fff;border:1px solid var(--line);border-bottom-color:#fff;margin-bottom:-1px;color:var(--navy)}
+.choice{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;color:var(--text);font-size:14px}.choice input{margin-top:4px}</style>{% endblock %}

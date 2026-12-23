@@ -1,0 +1,6 @@
+{% extends "pos/base.html" %}{% block content %}<h1>Restore backup</h1><div class="card" style="max-width:720px">
+<p>You are about to replace <b>everything</b> in the system with <b>{{ name }}</b>: products, stock, sales, customers, points, users and PINs, and settings.</p>
+<p class="muted small">Now in the system: {{ counts.products }} products, {{ counts.customers }} customers, {{ counts.sales }} sales. A backup of this is saved first, so you can go back.</p>
+<form method="post">{% csrf_token %}{% if f %}<input type="hidden" name="f" value="{{ f }}">{% else %}<input type="hidden" name="saved" value="{{ saved }}">{% endif %}
+<div class="flex"><div><label>Type RESTORE</label><input name="confirm" autocomplete="off" style="width:150px"></div><div><label>Your owner PIN</label><input name="pin" type="password" inputmode="numeric" style="width:150px"></div></div>
+<p class="small muted">After restoring you sign in again with a user and PIN from the backup.</p><p><button class="btn r">Restore</button> <a class="btn" href="/data/?tab=backup">Cancel</a></p></form></div>{% endblock %}
