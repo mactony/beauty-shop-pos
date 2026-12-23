@@ -1,4 +1,9 @@
-{% extends "pos/base.html" %}{% load pos_tags %}{% block title %}Reports{% endblock %}{% block content %}<h1>Reports</h1>
+{% extends "pos/base.html" %}{% load pos_tags %}{% block title %}Reports{% endblock %}{% block content %}<h1>Reports</h1><div class="card"><h2>All reports – open, print as PDF or download as Excel</h2><div class="flex">
+<a class="btn sm" href="/reports/sales-by-day/">Sales by day</a><a class="btn sm" href="/reports/sales-by-product/">Profit by product</a><a class="btn sm" href="/reports/sales-by-category/">By category</a>
+<a class="btn sm" href="/reports/sales-by-cashier/">Cashiers</a><a class="btn sm" href="/reports/hourly/">Busy hours</a><a class="btn sm" href="/reports/payments/">Payments</a><a class="btn sm" href="/reports/discounts/">Discounts</a>
+<a class="btn sm" href="/reports/refunds/">Returns</a><a class="btn sm" href="/reports/vat/">VAT</a><a class="btn sm" href="/reports/stock-valuation/">Stock value</a><a class="btn sm" href="/reports/dead-stock/">Dead stock</a>
+<a class="btn sm" href="/reports/expiry/">Expiry</a><a class="btn sm" href="/reports/points/">Points owed</a><a class="btn sm" href="/reports/credit/">Credit owed</a><a class="btn sm" href="/reports/shifts/">Shifts</a>
+<a class="btn sm" href="/reports/purchases/">Purchases</a><a class="btn sm" href="/reports/coupons/">Coupons</a></div></div>
 <form class="toolbar"><input type="date" name="from" value="{{ f|date:'Y-m-d' }}"><input type="date" name="to" value="{{ t|date:'Y-m-d' }}"><button class="btn p">Run</button><button type="button" class="btn" onclick="print()">Print</button></form>
 <div class="row"><div class="kpi"><div class="l">Net sales</div><div class="v">KSh {{ tot.t|default:0|kshr }}</div></div><div class="kpi"><div class="l">VAT included</div><div class="v">KSh {{ tot.v|default:0|kshr }}</div></div>
 <div class="kpi"><div class="l">Points discounts</div><div class="v">KSh {{ tot.p|default:0|kshr }}</div></div>{% if can_see_cost %}<div class="kpi"><div class="l">Gross profit</div><div class="v">KSh {{ gp|kshr }}</div></div>{% endif %}</div>

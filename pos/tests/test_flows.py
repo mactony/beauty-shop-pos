@@ -32,6 +32,7 @@ class Base(TestCase):
         for p, q in [(self.lotion, 20), (self.scrub, 10), (self.spray, 1000)]:
             stock.move(p, q, "opening", self.owner, "opening")
         self.jane = loyalty.join("0712345678", "Jane", "Wanjiru")
+        config.put("last_daily_jobs", timezone.localdate().isoformat())   # daily jobs are tested on their own
         self.c = Client()
 
     def signin(self, user="mary", pin="1111"):

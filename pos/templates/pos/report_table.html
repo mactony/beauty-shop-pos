@@ -1,0 +1,10 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block title %}{{ t.title }}{% endblock %}{% block content %}
+<div class="flex noprint" style="justify-content:space-between"><h1>{{ t.title }}</h1><a class="btn" href="/reports/">All reports</a></div><h1 style="display:none" class="printonly">{{ shop_name }} – {{ t.title }}</h1>
+<form class="toolbar noprint"><select onchange="location='/reports/'+this.value+'/'+location.search">{% for k, title in all %}<option value="{{ k }}" {% if k == t.key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select>
+{% if dated %}<input type="date" name="from" value="{{ f|date:'Y-m-d' }}"><input type="date" name="to" value="{{ to|date:'Y-m-d' }}"><button class="btn p">Run</button>{% endif %}
+<a class="btn" href="?{% if dated %}from={{ f|date:'Y-m-d' }}&to={{ to|date:'Y-m-d' }}&{% endif %}format=xlsx">Download Excel</a><button type="button" class="btn" onclick="print()">Print / Save as PDF</button></form>
+<p class="muted small">{% if dated %}{{ f|date:"d/m/Y" }} – {{ to|date:"d/m/Y" }}{% else %}As at now{% endif %} · {{ t.rows|length }} rows</p>
+<div class="tbl" style="max-height:none"><table><tr>{% for h in t.headers %}<th class="{% if t.kinds|get_i:forloop.counter0 %}n{% endif %}">{{ h }}</th>{% endfor %}</tr>
+{% for r in t.rows %}<tr>{% for v in r %}{% with k=t.kinds|get_i:forloop.counter0 %}<td class="{% if k %}n{% endif %}">{% if k == 'money' %}{{ v|ksh }}{% elif k == 'pct' %}{{ v }}%{% elif v.year %}{{ v|date:"d/m/Y" }}{% else %}{{ v }}{% endif %}</td>{% endwith %}{% endfor %}</tr>{% empty %}<tr><td colspan="{{ t.headers|length }}" class="muted">Nothing in this period</td></tr>{% endfor %}
+{% if t.rows %}<tr>{% for v in t.totals %}<td class="n"><b>{% if v != "" %}{{ v|ksh }}{% elif forloop.first %}Total{% endif %}</b></td>{% endfor %}</tr>{% endif %}</table></div>
+<style>@media print{.printonly{display:block!important}.tbl{border:0}}</style>{% endblock %}

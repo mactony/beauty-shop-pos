@@ -1,0 +1,11 @@
+{% extends "pos/base.html" %}{% block title %}Suppliers{% endblock %}{% block content %}<div class="flex" style="justify-content:space-between"><h1>Suppliers</h1><div class="flex"><a class="btn" href="/purchasing/">Purchase orders</a></div></div><div class="row">
+<div class="card" style="flex:2"><table><tr><th>Name</th><th>Phone</th><th>Lead time</th><th>Terms</th><th class="n">Items</th><th class="n">Open orders</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.s.name }}{% if not r.s.active %} <span class="tag">inactive</span>{% endif %}</td><td>{{ r.s.phone }}</td><td>{{ r.s.lead_time_days }} days</td><td>{{ r.s.terms }}</td><td class="n">{{ r.items }}</td><td class="n">{{ r.open }}</td>
+<td><a class="btn sm" href="?edit={{ r.s.id }}">Edit</a> <a class="btn sm p" href="/purchasing/new/?supplier={{ r.s.id }}">Order</a></td></tr>{% empty %}<tr><td colspan="7" class="muted">No suppliers yet</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>{% if edit %}Edit {{ edit.name }}{% else %}Add supplier{% endif %}</h2><form method="post">{% csrf_token %}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+<label>Name</label><input name="name" value="{{ edit.name }}" required style="width:100%"><label>Phone (gets order SMS)</label><input name="phone" value="{{ edit.phone }}" style="width:100%">
+<label>Email</label><input name="email" value="{{ edit.email }}" style="width:100%"><label>KRA PIN</label><input name="kra_pin" value="{{ edit.kra_pin }}" style="width:100%">
+<label>Address</label><input name="address" value="{{ edit.address }}" style="width:100%"><label>Delivery time (days) – used for stock alerts</label><input name="lead_time_days" type="number" min="0" value="{{ edit.lead_time_days|default:5 }}">
+<label>Payment terms</label><input name="terms" value="{{ edit.terms }}" placeholder="e.g. cash on delivery, 30 days" style="width:100%">
+<label class="flex"><input type="checkbox" name="active" {% if not edit or edit.active %}checked{% endif %}> Active</label><p><button class="btn p">Save</button></p></form>
+<p class="small muted">Link items to a supplier on each product's page so they appear in that supplier's reorder list.</p></div></div>{% endblock %}

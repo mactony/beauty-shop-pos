@@ -38,9 +38,10 @@ def expected(shift):
     def pay_sum(kinds):
         return Payment.objects.filter(sale__shift=shift, kind__in=kinds).aggregate(s=Sum("amount_c"))["s"] or 0
     moves = {k: shift.cash_moves.filter(kind=k).aggregate(s=Sum("amount_c"))["s"] or 0 for k in ["payin", "payout", "drop"]}
-    cash = shift.opening_float_c + pay_sum(["cash"]) + moves["payin"] - moves["payout"] - moves["drop"]
-    return {"cash": cash, "mpesa": pay_sum(["mpesa", "paybill"]), "card": pay_sum(["card"]),
-            "parts": {"float": shift.opening_float_c, "cash_sales_net": pay_sum(["cash"]), **moves}}
+    rep = {m: shift.credit_payments.filter(method=m).aggregate(s=Sum("amount_c"))["s"] or 0 for m in ["cash", "mpesa", "card"]}
+    cash = shift.opening_float_c + pay_sum(["cash"]) + moves["payin"] - moves["payout"] - moves["drop"] + rep["cash"]
+    return {"cash": cash, "mpesa": pay_sum(["mpesa", "paybill"]) + rep["mpesa"], "card": pay_sum(["card"]) + rep["card"],
+            "parts": {"float": shift.opening_float_c, "cash_sales_net": pay_sum(["cash"]), "credit_repaid": sum(rep.values()), **moves}}
 
 
 def close_shift(shift, counted: dict, user, approver=None):

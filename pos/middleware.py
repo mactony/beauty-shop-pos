@@ -5,7 +5,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect
 from .services import config
 
-OPEN_PREFIXES = ("/login", "/lock", "/logout", "/static", "/my", "/mpesa/cb", "/admin", "/favicon", "/health")
+OPEN_PREFIXES = ("/login", "/lock", "/logout", "/static", "/my", "/mpesa/cb", "/sms/cb", "/admin", "/favicon", "/health", "/display")
 
 
 class IdleLockMiddleware:
@@ -28,3 +28,26 @@ class IdleLockMiddleware:
             if request.headers.get("X-Poll") != "1":
                 request.session["last_activity"] = now
         return self.get_response(request)
+
+
+class DailyJobsMiddleware:
+    """Runs the daily jobs (birthday points, points expiry, eTIMS retries, SMS retries, stock-out reminder)
+    once a day on the first staff page opened after 05:00 – so they also run on hosts without a scheduler."""
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        try:
+            if request.user.is_authenticated and response.status_code < 400 and not request.path.startswith(("/api/", "/static")):
+                from django.utils import timezone
+                now = timezone.localtime()
+                today = now.date().isoformat()
+                if now.hour >= 5 and config.get("last_daily_jobs") != today:
+                    config.put("last_daily_jobs", today)
+                    from django.core.management import call_command
+                    import io
+                    call_command("daily_jobs", stdout=io.StringIO())
+        except Exception:
+            pass
+        return response

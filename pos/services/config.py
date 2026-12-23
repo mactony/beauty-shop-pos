@@ -31,7 +31,8 @@ DEFAULTS = {
     "mpesa_consumer_key": "[CONSUMER KEY]", "mpesa_consumer_secret": "[CONSUMER SECRET]", "mpesa_passkey": "[PASSKEY]",
     "mpesa_default_method": "match", "mpesa_allow_manual": True, "mpesa_match_window_min": 30,
     # SMS / eTIMS placeholders
-    "sms_provider": "mock", "sms_api_key": "[API KEY]", "sms_sender_id": "[SENDER ID]",
+    "sms_provider": "mock", "sms_api_key": "[API KEY]", "sms_sender_id": "[SENDER ID]", "sms_username": "sandbox",
+    "sms_env": "sandbox", "marketing_footer": "Reply STOP to opt out", "last_daily_jobs": "",
     "etims_adapter": "mock", "etims_integrator_url": "[INTEGRATOR URL]", "etims_api_key": "[API KEY]",
 }
 

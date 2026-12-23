@@ -91,6 +91,9 @@ class Supplier(models.Model):
     kra_pin = models.CharField(max_length=20, blank=True)
     lead_time_days = models.PositiveSmallIntegerField(default=5)
     terms = models.CharField(max_length=60, blank=True)
+    email = models.EmailField(blank=True)
+    address = models.CharField(max_length=160, blank=True)
+    active = models.BooleanField(default=True)
 
     def __str__(self):
         return self.name
@@ -196,6 +199,8 @@ class Customer(models.Model):
     joined = models.DateTimeField(default=timezone.now)
     active = models.BooleanField(default=True)
     sample = models.BooleanField(default=False)
+    credit_limit_c = models.IntegerField(default=0, help_text="0 = no credit allowed")
+    opted_out_at = models.DateTimeField(null=True, blank=True, help_text="replied STOP / asked for no offers")
 
     def __str__(self):
         return f"{self.first_name} {self.last_name[:1] + '.' if self.last_name else ''} ({self.masked_phone})".strip()
@@ -207,6 +212,12 @@ class Customer(models.Model):
 
     def balance(self):
         return self.points.aggregate(s=Sum("points"))["s"] or 0
+
+    def credit_owed(self):
+        """Money owed on credit sales minus repayments (positive = customer owes the shop)."""
+        sold = Payment.objects.filter(sale__customer=self, kind="credit").aggregate(s=Sum("amount_c"))["s"] or 0
+        paid = self.credit_payments.aggregate(s=Sum("amount_c"))["s"] or 0
+        return sold - paid
 
 
 class PointsMovement(models.Model):
@@ -292,6 +303,7 @@ class Sale(models.Model):
     etims_status = models.CharField(max_length=10, default="waiting")
     etims_number = models.CharField(max_length=40, blank=True)
     void_reason = models.CharField(max_length=120, blank=True)
+    coupon = models.ForeignKey("Coupon", null=True, blank=True, on_delete=models.SET_NULL, related_name="sales")
 
     class Meta:
         ordering = ["-at"]
@@ -367,7 +379,8 @@ class StkRequest(models.Model):
 # ----------------------------------------------------------------------------- stock
 class StockMovement(models.Model):
     KINDS = [("sale", "Sale"), ("refund", "Return"), ("receipt", "Goods received"), ("adjust", "Adjustment"),
-             ("count", "Stock count"), ("transfer", "Transfer"), ("opening", "Opening stock")]
+             ("count", "Stock count"), ("transfer", "Transfer"), ("opening", "Opening stock"),
+             ("supret", "Returned to supplier"), ("bundle", "Used in bundle")]
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="movements")
     at = models.DateTimeField(default=timezone.now, db_index=True)
     kind = models.CharField(max_length=8, choices=KINDS)
@@ -393,6 +406,8 @@ class Message(models.Model):
     text = models.TextField()
     status = models.CharField(max_length=10, default="queued")
     created = models.DateTimeField(auto_now_add=True)
+    campaign = models.ForeignKey("Campaign", null=True, blank=True, on_delete=models.SET_NULL, related_name="messages")
+    provider_ref = models.CharField(max_length=80, blank=True)
 
     class Meta:
         ordering = ["-created"]
@@ -405,3 +420,124 @@ class EtimsInvoice(models.Model):
     number = models.CharField(max_length=40, blank=True)
     last_error = models.CharField(max_length=200, blank=True)
     updated = models.DateTimeField(auto_now=True)
+
+
+# ----------------------------------------------------------------------------- bundles
+class BundleItem(models.Model):
+    """A gift set / bundle is a product whose stock comes from its components."""
+    bundle = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="components")
+    component = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="in_bundles")
+    qty = models.PositiveIntegerField(default=1, help_text="selling units of the component in one bundle")
+
+
+# ----------------------------------------------------------------------------- purchasing
+class PurchaseOrder(models.Model):
+    STATUS = [("draft", "Draft"), ("sent", "Sent to supplier"), ("partial", "Partly received"),
+              ("received", "Received"), ("cancelled", "Cancelled")]
+    number = models.CharField(max_length=20, unique=True)
+    supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="orders")
+    status = models.CharField(max_length=10, choices=STATUS, default="draft")
+    created = models.DateTimeField(default=timezone.now)
+    expected = models.DateField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+    user = models.ForeignKey(U, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["-created"]
+
+    def total_c(self):
+        return sum(l.qty_ordered * l.unit_cost_c for l in self.lines.all())
+
+
+class POLine(models.Model):
+    po = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name="lines")
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    qty_ordered = models.PositiveIntegerField()
+    qty_received = models.PositiveIntegerField(default=0)
+    unit_cost_c = models.IntegerField(default=0)
+
+    @property
+    def left(self):
+        return max(0, self.qty_ordered - self.qty_received)
+
+
+class StockDoc(models.Model):
+    """Supplier returns and transfers to / from another shop or store. Lines are StockMovements with this number."""
+    KINDS = [("supret", "Return to supplier"), ("tr_out", "Transfer out"), ("tr_in", "Transfer in")]
+    number = models.CharField(max_length=20, unique=True)
+    kind = models.CharField(max_length=6, choices=KINDS)
+    supplier = models.ForeignKey(Supplier, null=True, blank=True, on_delete=models.PROTECT)
+    other_location = models.CharField(max_length=80, blank=True)
+    reason = models.CharField(max_length=120, blank=True)
+    at = models.DateTimeField(default=timezone.now)
+    user = models.ForeignKey(U, on_delete=models.PROTECT, related_name="+")
+    total_c = models.IntegerField(default=0)
+
+    class Meta:
+        ordering = ["-at"]
+
+    def moves(self):
+        return StockMovement.objects.filter(reference=self.number).select_related("product")
+
+
+# ----------------------------------------------------------------------------- coupons, credit, campaigns
+class Coupon(models.Model):
+    KINDS = [("pct", "% off the sale"), ("fixed", "KSh off the sale")]
+    code = models.CharField(max_length=20, unique=True)
+    kind = models.CharField(max_length=5, choices=KINDS, default="pct")
+    value = models.DecimalField(max_digits=9, decimal_places=2, help_text="percent, or KSh for fixed")
+    min_spend_c = models.IntegerField(default=0)
+    start = models.DateField(null=True, blank=True)
+    end = models.DateField(null=True, blank=True)
+    max_uses = models.PositiveIntegerField(default=0, help_text="0 = unlimited")
+    one_per_customer = models.BooleanField(default=True)
+    members_only = models.BooleanField(default=False)
+    customer = models.ForeignKey(Customer, null=True, blank=True, on_delete=models.CASCADE, related_name="coupons")
+    campaign = models.ForeignKey("Campaign", null=True, blank=True, on_delete=models.SET_NULL, related_name="coupons")
+    active = models.BooleanField(default=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.code
+
+    def uses(self):
+        return self.sales.filter(kind="sale").exclude(status="voided").count()
+
+
+class CreditPayment(models.Model):
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="credit_payments")
+    at = models.DateTimeField(default=timezone.now)
+    amount_c = models.IntegerField()
+    method = models.CharField(max_length=10, default="cash")
+    reference = models.CharField(max_length=40, blank=True)
+    user = models.ForeignKey(U, on_delete=models.PROTECT, related_name="+")
+    shift = models.ForeignKey(Shift, null=True, blank=True, on_delete=models.PROTECT, related_name="credit_payments")
+
+    class Meta:
+        ordering = ["-at"]
+
+
+class Campaign(models.Model):
+    AUDIENCES = [("all", "All members who agreed to offers"), ("tier", "Members of a tier"),
+                 ("inactive", "Win-back: no purchase for N days"), ("birthday_month", "Birthday this month"),
+                 ("category", "Bought from a category"), ("redeemable", "Can redeem points now")]
+    name = models.CharField(max_length=80)
+    audience = models.CharField(max_length=16, choices=AUDIENCES, default="all")
+    tier = models.CharField(max_length=10, blank=True)
+    days = models.PositiveIntegerField(default=60)
+    category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.SET_NULL)
+    message = models.TextField(help_text="{name}, {points}, {code}, {shop} are filled in")
+    bonus_points = models.PositiveIntegerField(default=0)
+    coupon_kind = models.CharField(max_length=5, blank=True, help_text="pct/fixed – gives each person a one-time code")
+    coupon_value = models.DecimalField(max_digits=9, decimal_places=2, default=0)
+    coupon_days = models.PositiveIntegerField(default=14)
+    coupon_min_spend_c = models.IntegerField(default=0)
+    status = models.CharField(max_length=10, default="draft")   # draft / sent
+    sent_at = models.DateTimeField(null=True, blank=True)
+    recipients = models.PositiveIntegerField(default=0)
+    user = models.ForeignKey(U, on_delete=models.PROTECT, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]

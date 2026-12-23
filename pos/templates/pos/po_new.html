@@ -1,0 +1,10 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block content %}<h1>New purchase order</h1>
+<form class="toolbar"><label style="margin:0">Supplier</label><select name="supplier" onchange="this.form.submit()"><option value="">Choose…</option>{% for s in suppliers %}<option value="{{ s.id }}" {% if sup.id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select> <a class="small" href="/suppliers/">add a supplier</a></form>
+{% if sup %}<form method="post" class="card">{% csrf_token %}<input type="hidden" name="supplier" value="{{ sup.id }}">
+<h2>Reorder suggestions from {{ sup.name }}</h2><p class="small muted">Quantities cover the delivery time ({{ sup.lead_time_days }} days) + safety days + 2 weeks of sales, minus what is in stock and already on order. Change any number; leave 0 to skip.</p>
+<table><tr><th>Item</th><th>Status</th><th class="n">Sells / day</th><th class="n">Available</th><th class="n">On order</th><th>Order qty</th><th>Unit cost KSh</th></tr>
+{% for s in sugg %}<tr><td>{{ s.product.display }}{% if s.product.sale_type == 'measured' %} <span class="small muted">(ml)</span>{% endif %}</td><td><span class="tag {% if s.info.status == 'Out' %}out{% elif s.info.status == 'Critical' %}bad{% else %}warn{% endif %}">{{ s.info.status }}</span></td>
+<td class="n">{{ s.info.per_day_units|floatformat:2 }}</td><td class="n">{{ s.info.available }}</td><td class="n">{{ s.on_order }}</td><td><input name="q_{{ s.product.id }}" type="number" min="0" value="{{ s.qty }}" style="width:90px"></td>
+<td><input name="c_{{ s.product.id }}" value="{% if s.cost_c %}{{ s.cost_c|ksh }}{% endif %}" style="width:110px"></td></tr>{% empty %}<tr><td colspan="7" class="muted">Nothing from this supplier needs reordering. You can still add items after creating the order.</td></tr>{% endfor %}</table>
+<div class="flex mt"><div><label>Expected delivery</label><input type="date" name="expected"></div><div style="flex:1"><label>Note</label><input name="note" style="width:100%"></div></div>
+<p class="mt"><button class="btn p">Create order</button></p></form>{% endif %}{% endblock %}

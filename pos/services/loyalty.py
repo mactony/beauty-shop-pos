@@ -151,3 +151,18 @@ def birthday_bonuses(today=None):
         notify.send(c.phone, f"{config.get('shop_name')}: Happy birthday {c.first_name}! We added {bonus} points. Balance: {c.balance():,} points.")
         n += 1
     return n
+
+
+def credit_repay(customer, amount_c, method, reference, user, shift=None):
+    """Customer pays back money owed on credit sales."""
+    from ..models import CreditPayment
+    from . import audit
+    if amount_c <= 0:
+        raise ValueError("Enter the amount paid")
+    owed = customer.credit_owed()
+    if amount_c > owed:
+        raise ValueError(f"{customer.first_name} owes only KSh {config.ksh(owed)}")
+    cp = CreditPayment.objects.create(customer=customer, amount_c=amount_c, method=method, reference=reference[:40], user=user, shift=shift)
+    audit.log(user, "Credit repaid", customer.phone, new=f"KSh {config.ksh(amount_c)} {method} {reference}")
+    notify.send(customer.phone, f"{config.get('shop_name')}: received KSh {config.ksh(amount_c)}. You now owe KSh {config.ksh(customer.credit_owed())}. Thank you.")
+    return cp

@@ -162,3 +162,41 @@ def daily_alerts():
         notify.owner_alert(f"Daily stock alert – {len(outs)} items out or critical: {names}{' …' if len(outs) > 25 else ''}")
         n = len(outs)
     return n
+
+
+# ----------------------------------------------------------------------------- bundles / gift sets
+def parts(product, qty_units):
+    """What stock a sale of `qty_units` takes: [(product, base_qty)]. Bundles take their components."""
+    if product.sale_type == Product.NONSTOCK:
+        return []
+    if product.sale_type == Product.BUNDLE:
+        return [(b.component, qty_units * b.qty * b.component.base_per_unit) for b in product.components.select_related("component")]
+    return [(product, qty_units * product.base_per_unit)]
+
+
+def bundle_cost(product):
+    """Cost of one bundle = sum of its components' costs; None if any component has no cost."""
+    total = 0
+    items = list(product.components.select_related("component"))
+    if not items:
+        return None
+    for b in items:
+        if b.component.cost_c is None:
+            return None
+        total += b.component.cost_c * b.qty
+    return total
+
+
+def unit_cost(product):
+    return bundle_cost(product) if product.sale_type == Product.BUNDLE else product.cost_c
+
+
+def available_units(product):
+    """Selling units available now (bundles: how many complete sets the components make)."""
+    if product.sale_type == Product.NONSTOCK:
+        return 9999
+    if product.sale_type == Product.BUNDLE:
+        sets = [(on_hand(b.component) - reserved(b.component)) // max(1, b.qty * b.component.base_per_unit)
+                for b in product.components.select_related("component")]
+        return max(0, min(sets)) if sets else 0
+    return (on_hand(product) - reserved(product)) // product.base_per_unit

@@ -35,3 +35,11 @@ def neg(v):
 @register.filter
 def paykind(k):
     return {"mpesa": "M-Pesa", "paybill": "M-Pesa Paybill", "cash": "Cash", "card": "Card", "credit": "Customer credit", "voucher": "Voucher"}.get(k, k)
+
+
+@register.filter
+def get_i(seq, i):
+    try:
+        return seq[i]
+    except (IndexError, TypeError):
+        return ""

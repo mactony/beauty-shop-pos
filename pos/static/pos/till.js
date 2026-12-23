@@ -3,7 +3,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const P = window.POS;
-  const state = { lines: [], customer: null, redeem: false, priced: null, sel: -1, results: [], ri: 0,
+  const state = { lines: [], customer: null, redeem: false, coupon: "", saleDiscPct: 0, priced: null, sel: -1, results: [], ri: 0,
                   payTab: "cash", incSel: null, split: [], pending: null, lastSale: null, pollT: null };
   const fmt = (c) => (c / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const toC = (v) => Math.round(parseFloat(String(v || "0").replace(/,/g, "")) * 100) || 0;
@@ -21,7 +21,8 @@
     return j;
   }
   const cartPayload = () => ({ lines: state.lines.map((l) => ({ product_id: l.product_id, qty: l.qty, manual_pct: l.manual_pct || 0, reward: l.reward || null })),
-                               customer_phone: state.customer ? state.customer.phone : "", redeem: state.redeem });
+                               customer_phone: state.customer ? state.customer.phone : "", redeem: state.redeem,
+                               coupon_code: state.coupon, sale_disc_pct: state.saleDiscPct });
 
   // ------------------------------------------------------------------ pricing & render
   let priceTimer = null, priceSeq = 0;
@@ -44,8 +45,8 @@
       tb.innerHTML = '<tr class="empty"><td colspan="6">Scan or search to add items</td></tr>';
       ["tItems"].forEach((i) => ($(i).textContent = "0"));
       ["tSub", "tDisc", "tPts", "tVat", "tTotal"].forEach((i) => ($(i).textContent = "0.00"));
-      ["rowDisc", "rowPts", "rowEarn"].forEach((i) => $(i).classList.add("hidden"));
-      showWarn(""); renderCustomer(); return;
+      ["rowDisc", "rowPts", "rowEarn", "rowCoupon"].forEach((i) => $(i).classList.add("hidden"));
+      showWarn(""); renderCustomer(); toDisplay(); return;
     }
     const pl = state.priced ? state.priced.lines : [];
     tb.innerHTML = state.lines.map((l, i) => {
@@ -68,13 +69,37 @@
       $("rowDisc").classList.toggle("hidden", !disc); $("tDisc").textContent = "-" + fmt(disc);
       $("rowPts").classList.toggle("hidden", !pr.points_discount_c); $("tPts").textContent = "-" + fmt(pr.points_discount_c || 0);
       $("tVat").textContent = fmt(pr.vat_c); $("tTotal").textContent = fmt(pr.total_c);
+      const cp = pr.coupon;
+      $("rowCoupon").classList.toggle("hidden", !cp && !state.saleDiscPct);
+      $("tCouponL").textContent = cp ? "Coupon " + cp.code : "Sale discount " + state.saleDiscPct + "%";
+      $("tCoupon").innerHTML = cp && !cp.ok ? '<span style="color:var(--red)">' + esc(cp.error) + "</span>" : (pr.sale_discount_c ? "-" + fmt(pr.sale_discount_c) : (cp ? esc(cp.label) : ""));
       $("rowEarn").classList.toggle("hidden", !state.customer); $("tEarn").textContent = pr.points_earned || 0;
       const w = (pr.warnings || []).filter((x) => x);
       showWarn(w.length ? w.map(esc).join("<br>") + (w.some((x) => /owner's PIN/.test(x)) ? ' <button class="btn sm" id="btnOwnerOk">Owner approve</button>' : "") : "");
       const b = $("btnOwnerOk"); if (b) b.onclick = () => askPin("below_cost", "owner", "Owner PIN to allow the discount below the promotion / cost floor");
     }
-    renderCustomer();
+    renderCustomer(); toDisplay();
   }
+  // customer-facing second screen (same browser, opened with "Customer screen")
+  const disp = "BroadcastChannel" in window ? new BroadcastChannel("pos-display") : null;
+  function toDisplay() {
+    if (!disp) return;
+    const pr = state.priced;
+    if (!pr || !state.lines.length) { disp.postMessage({ lines: [] }); return; }
+    const saving = pr.lines.reduce((a, l) => a + (l.discount_c || 0), 0) + (pr.sale_discount_c || 0) + (pr.points_discount_c || 0);
+    disp.postMessage({ lines: pr.lines.map((l) => ({ name: l.name, qty_label: l.qty_label, total_c: l.total_c, promo: l.promo })),
+                       total_c: pr.total_c, points_earned: pr.points_earned, saving,
+                       customer: state.customer ? (state.customer.first_name || state.customer.name) : "" });
+  }
+  $("btnDisplay").onclick = () => window.open("/display/", "posdisplay", "width=1024,height=700");
+  $("btnCoupon").onclick = () => {
+    const v = prompt("Coupon code (leave empty to remove)", state.coupon || ""); if (v === null) return;
+    state.coupon = v.trim().toUpperCase(); reprice();
+  };
+  $("btnSaleDisc").onclick = () => {
+    const v = prompt("Discount % on the whole sale (0 to remove)", state.saleDiscPct || ""); if (v === null) return;
+    state.saleDiscPct = Math.max(0, Math.min(100, parseFloat(v) || 0)); reprice();
+  };
   function renderCustomer() {
     const c = state.customer, box = $("custbox");
     if (!c) { box.innerHTML = '<div class="muted">No member on this sale</div><button class="btn sm" id="btnCust">Member (F4)</button>'; $("btnCust").onclick = openPrompt; return; }
@@ -268,7 +293,7 @@
     if (j.error) { alertMsg(j.error); return; }
     newSale();
   };
-  function newSale() { state.lines = []; state.customer = null; state.redeem = false; state.priced = null; state.sel = -1; state.split = []; render(); q.focus(); }
+  function newSale() { state.lines = []; state.customer = null; state.redeem = false; state.coupon = ""; state.saleDiscPct = 0; state.priced = null; state.sel = -1; state.split = []; render(); q.focus(); }
 
   // ------------------------------------------------------------------ approvals
   function askPin(action, level, msg) {
@@ -295,6 +320,9 @@
     if (!state.priced) return;
     $("payErr").classList.add("hidden"); state.split = []; state.incSel = null;
     setTab(P.mpesaDefault === "match" && false ? "mpesa" : "cash");
+    const c = state.customer;
+    $("tabCreditBtn").classList.toggle("hidden", !c);
+    if (c) { $("credName").textContent = c.first_name || c.name; $("credInfo").textContent = "The till checks the credit limit; above it the owner's PIN is needed."; }
     renderPay(); open("mPay"); setTimeout(() => $("cashIn").focus(), 40);
   }
   function due() { return state.priced ? state.priced.total_c : 0; }
@@ -321,13 +349,15 @@
   function setTab(t) {
     state.payTab = t;
     document.querySelectorAll(".tabs [data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
-    ["cash", "mpesa", "card", "split"].forEach((x) => $("tab-" + x).classList.toggle("hidden", x !== t));
+    ["cash", "mpesa", "card", "credit", "split"].forEach((x) => $("tab-" + x).classList.toggle("hidden", x !== t));
     if (t === "mpesa" || t === "split") startPoll(); else stopPoll();
     if (t === "cash") setTimeout(() => $("cashIn").focus(), 20);
   }
   document.querySelectorAll("input[name=mm]").forEach((r) => (r.onchange = () => {
     const m = document.querySelector("input[name=mm]:checked").value;
-    $("mMatch").classList.toggle("hidden", m !== "match"); $("mManual").classList.toggle("hidden", m !== "manual");
+    $("mMatch").classList.toggle("hidden", m === "manual"); $("mManual").classList.toggle("hidden", m !== "manual");
+    $("mStk").classList.toggle("hidden", m !== "stk");
+    if (m === "stk") { $("stkPhone").value = state.customer ? state.customer.phone : $("stkPhone").value; setTimeout(() => $("stkPhone").focus(), 20); }
     if (m === "manual") setTimeout(() => $("mCode").focus(), 20);
   }));
   function startPoll() { stopPoll(); loadIncoming(); state.pollT = setInterval(loadIncoming, 3000); }
@@ -343,6 +373,11 @@
     state.incoming = rows;
   }
   $("incList").addEventListener("click", (e) => { const d = e.target.closest("[data-inc]"); if (d) { state.incSel = +d.dataset.inc; loadIncoming(); } });
+  $("btnStk").onclick = async () => {
+    $("stkMsg").textContent = "Sending…";
+    const j = await api("/api/mpesa/stk/", { phone: $("stkPhone").value, amount_c: due() });
+    $("stkMsg").textContent = j.error || j.message; loadIncoming();
+  };
   const sim = $("btnSim"); if (sim) sim.onclick = async () => { await api("/api/mpesa/simulate/", { amount: (due() / 100).toFixed(2) }); loadIncoming(); };
 
   // split
@@ -368,9 +403,11 @@
     const d = due(), t = state.payTab;
     if (t === "cash") { const tend = toC($("cashIn").value) || d; return [{ kind: "cash", amount_c: d, tendered_c: tend }]; }
     if (t === "card") return [{ kind: "card", amount_c: d, reference: $("cardRef").value }];
+    if (t === "credit") return [{ kind: "credit", amount_c: d }];
     if (t === "mpesa") {
       const m = document.querySelector("input[name=mm]:checked").value;
       if (m === "manual") return [{ kind: "mpesa", method: "manual", amount_c: d, reference: $("mCode").value.trim().toUpperCase() }];
+      if (m === "stk" && !state.incSel) { payErr("Waiting for the customer to accept the prompt…"); return null; }
       if (!state.incSel) { payErr("Choose the customer's M-Pesa payment (or wait for it to arrive)"); return null; }
       const inc = state.incoming.find((r) => r.id === state.incSel);
       if (inc && inc.amount_c !== d) { payErr("That payment is KSh " + fmt(inc.amount_c) + " – use Split if the customer paid part by M-Pesa"); return null; }
@@ -396,6 +433,7 @@
       $("dChange").textContent = j.change_c ? "Change KSh " + fmt(j.change_c) : "KSh " + fmt(j.total_c);
       $("dInfo").textContent = j.number + (j.balance !== null ? " · " + j.points_earned + " points earned · balance " + j.balance.toLocaleString() + " (SMS sent)" : "");
       open("mDone"); newSale(); setTimeout(() => $("dNew").focus(), 30);
+      if (disp) disp.postMessage({ type: "done", change: j.change_c, points: j.balance !== null ? j.points_earned : 0, balance: j.balance || 0 });
     } finally { paying = false; $("payOk").disabled = false; }
   }
   $("payOk").onclick = completeSale;

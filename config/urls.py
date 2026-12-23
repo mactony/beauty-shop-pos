@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path
-from pos.views import auth, till, ops, manage, public
+from pos.views import auth, till, ops, manage, public, extra
 
 urlpatterns = [
     path("", auth.home),
@@ -33,5 +33,17 @@ urlpatterns = [
     path("mpesa/cb/<str:token>/c2b/validate/", public.c2b_validate), path("mpesa/cb/<str:token>/c2b/confirm/", public.c2b_confirm),
     path("mpesa/cb/<str:token>/stk/", public.stk_callback),
     path("health/", public.health),
+    # stage 2
+    path("suppliers/", extra.suppliers),
+    path("purchasing/", extra.po_list), path("purchasing/new/", extra.po_new), path("purchasing/<int:pid>/", extra.po_detail),
+    path("purchasing/<int:pid>/print/", extra.po_print),
+    path("stock/docs/", extra.stock_docs), path("stock/docs/<int:did>/", extra.stock_doc_detail),
+    path("coupons/", extra.coupon_list),
+    path("customers/<int:cid>/credit/", extra.credit_page), path("customers/<int:cid>/optout/", extra.opt_out_view),
+    path("campaigns/", extra.campaign_list), path("campaigns/<int:cid>/", extra.campaign_detail),
+    path("products/<int:pid>/bundle/", extra.bundle_edit), path("labels/", extra.labels),
+    path("reports/<str:key>/", extra.report_view),
+    path("display/", extra.display), path("api/mpesa/stk/", extra.stk),
+    path("sms/cb/<str:token>/inbound/", extra.sms_inbound),
     path("admin/", admin.site.urls),
 ]

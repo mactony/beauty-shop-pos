@@ -12,7 +12,8 @@
  <aside class="right">
   <div class="custbox" id="custbox"><div class="muted">No member on this sale</div><button class="btn sm" id="btnCust">Member (F4)</button></div>
   <div class="totals"><div><span>Items</span><b id="tItems">0</b></div><div><span>Subtotal</span><b id="tSub">0.00</b></div>
-   <div id="rowDisc" class="hidden"><span>Discounts</span><b id="tDisc">0.00</b></div><div id="rowPts" class="hidden"><span>Points discount</span><b id="tPts">0.00</b></div>
+   <div id="rowDisc" class="hidden"><span>Discounts</span><b id="tDisc">0.00</b></div>
+   <div id="rowCoupon" class="hidden"><span id="tCouponL">Coupon</span><b id="tCoupon"></b></div><div id="rowPts" class="hidden"><span>Points discount</span><b id="tPts">0.00</b></div>
    <div><span>VAT incl.</span><b id="tVat">0.00</b></div><div id="rowEarn" class="hidden"><span>Points to earn</span><b id="tEarn">0</b></div>
    <div class="grand"><span>TOTAL KSh</span><b id="tTotal">0.00</b></div></div>
   <button class="btn g pay" id="btnPay">PAY  (F10)</button>
@@ -20,7 +21,9 @@
    <button class="btn" id="btnDisc">Discount (F6)</button><button class="btn" id="btnHold">Hold (F8)</button>
    <button class="btn" id="btnRecall">Recall (F9)</button><button class="btn" id="btnRewards">Rewards</button>
    <button class="btn r" id="btnVoid">Void order</button><a class="btn" href="/refund/">Refund</a>
+   <button class="btn" id="btnCoupon">Coupon</button><button class="btn" id="btnSaleDisc">Sale discount %</button>
    <a class="btn" href="/shift/cash/">Cash in/out</a><a class="btn" href="/shift/close/">End of day</a>
+   <button class="btn" id="btnDisplay" title="Open on the second screen facing the customer">Customer screen</button><a class="btn" href="/labels/">Labels</a>
   </div>
   <div class="small muted shiftinfo">Shift opened {{ shift.opened|date:"H:i" }} · {{ shift.user.username }}</div>
  </aside>
@@ -39,15 +42,18 @@
 
 <div class="modal hidden" id="mPay"><div class="box lg"><div class="payhead"><h2>Payment</h2><div class="due">Due KSh <b id="payDue">0.00</b></div></div>
  <div id="redeemBox" class="redeem hidden"></div>
- <div class="tabs"><button data-tab="cash" class="on">Cash (F1)</button><button data-tab="mpesa">M-Pesa (F2)</button><button data-tab="card">Card (F3)</button><button data-tab="split">Split</button></div>
+ <div class="tabs"><button data-tab="cash" class="on">Cash (F1)</button><button data-tab="mpesa">M-Pesa (F2)</button><button data-tab="card">Card (F3)</button><button data-tab="credit" id="tabCreditBtn" class="hidden">On account</button><button data-tab="split">Split</button></div>
  <div class="tab" id="tab-cash"><label>Amount received</label><input id="cashIn" inputmode="decimal"><div class="quickcash" id="quickcash"></div><div class="change">Change: KSh <b id="cashChange">0.00</b></div></div>
  <div class="tab hidden" id="tab-mpesa">
   <div class="mtabs"><label><input type="radio" name="mm" value="match" checked> Match incoming (default – no number or code needed)</label>
+   <label><input type="radio" name="mm" value="stk"> Send payment prompt to the customer's phone</label>
    {% if allow_manual %}<label><input type="radio" name="mm" value="manual"> Enter code manually</label>{% endif %}</div>
-  <div id="mMatch"><div class="small muted">Payments received in the last minutes. The one with the exact amount is chosen for you.</div><div id="incList" class="inc"></div>
+  <div id="mStk" class="hidden"><div class="flex"><input id="stkPhone" placeholder="07XX XXX XXX" inputmode="tel" style="width:220px"><button class="btn p" id="btnStk">Send prompt</button></div><p class="small muted" id="stkMsg">The customer enters their M-Pesa PIN on their phone. The payment then appears under "Match incoming" and is chosen for you.</p></div>
+  <div id="mMatch" class="mmbox"><div class="small muted">Payments received in the last minutes. The one with the exact amount is chosen for you.</div><div id="incList" class="inc"></div>
    {% if sandbox %}<button class="btn sm" id="btnSim">Simulate customer payment (sandbox)</button>{% endif %}</div>
   <div id="mManual" class="hidden"><label>M-Pesa code (10 characters)</label><input id="mCode" maxlength="10" style="text-transform:uppercase"><p class="small muted">Shown as "unconfirmed" until the same payment arrives from M-Pesa.</p></div>
  </div>
+ <div class="tab hidden" id="tab-credit"><p>Put this sale on <b id="credName"></b>'s account. <span id="credInfo" class="muted"></span></p></div>
  <div class="tab hidden" id="tab-card"><label>Card reference / approval code</label><input id="cardRef"></div>
  <div class="tab hidden" id="tab-split"><div class="flex"><select id="sKind"><option value="cash">Cash</option><option value="mpesa">M-Pesa (match)</option><option value="card">Card</option></select><input id="sAmt" placeholder="Amount" inputmode="decimal" style="width:130px"><button class="btn" id="sAdd">Add</button></div>
   <table class="mt"><tbody id="sList"></tbody></table><div class="change">Left to pay: KSh <b id="sLeft">0.00</b></div></div>

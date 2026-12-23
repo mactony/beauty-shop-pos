@@ -25,14 +25,21 @@ All values are on the **Settings** page (owner only). Placeholders in [BRACKETS]
    `pos/services/mpesa.register_c2b_urls()` does the registration once the keys are set.
 4. Switch "M-Pesa env" to `live`. The simulator button disappears.
 
-## SMS
-Provider "mock" keeps every message in **Messages** (outbox). To send for real, choose a Kenyan bulk-SMS
-provider, fill [API KEY] and [SENDER ID], and add its few lines in `pos/services/notify.send_via_provider`.
+## SMS (Africa's Talking)
+Provider "mock" keeps every message in **Messages** (outbox). To send real SMS:
+1. Open an account at africastalking.com, create an app, and generate an API key (test first with the sandbox).
+2. Settings → SMS: provider `africastalking`, env `sandbox` or `live`, username (your app username; `sandbox` for testing),
+   API key, and your approved sender ID (leave empty until Africa's Talking approves it).
+3. For STOP replies on a shortcode, set the incoming-messages callback to
+   `https://<your address>/sms/cb/<MPESA_CALLBACK_TOKEN>/inbound/`.
+Messages that fail stay in the outbox and are retried by the daily jobs. Marketing messages end with the opt-out footer.
 
 ## eTIMS
-Adapter "mock" gives test invoice numbers (TEST-ETIMS-…). For real invoices, sign up with a KRA-approved
-integrator (OSCU/VSCU), fill [INTEGRATOR URL] and [API KEY], and add the integrator's call in
-`pos/services/etims.process_one`. Failed sends retry daily and alert the owner after 5 tries.
+Adapter "mock" gives test invoice numbers (TEST-ETIMS-…). For real invoices, sign up with a KRA-approved integrator
+(OSCU/VSCU), then set adapter `http`, the integrator's invoice URL and API key. Each sale and credit note is sent as JSON
+(items, VAT class codes B = 16 %, C = zero-rated, A = exempt, totals, payments). If your integrator uses different field
+names, adapt `invoice_payload` and `_read_number` in `pos/services/etims.py` (a few lines). Failed sends retry daily and
+alert the owner after 5 tries.
 
 ## Server (.env file)
 `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DB_PASSWORD`, `MPESA_CALLBACK_TOKEN`, `DOMAIN` – see `.env.example`.

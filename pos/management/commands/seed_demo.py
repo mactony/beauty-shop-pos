@@ -20,6 +20,9 @@ class Command(BaseCommand):
             PointsMovement.objects.filter(customer__sample=True).delete()
             n = Customer.objects.filter(sample=True, sales__isnull=True).delete()[0]
             Promotion.objects.filter(name__startswith="[Sample]").delete()
+            from pos.models import Coupon
+            Coupon.objects.filter(code="KARIBU10", sales__isnull=True).delete()
+            Product.objects.filter(sku="BEA-9001", sample=True, saleline__isnull=True).delete()
             User.objects.filter(username__in=["cashier1", "super1"], sales__isnull=True).delete()
             self.stdout.write(f"Removed sample data ({n} records). Products with sales are kept.")
             return
@@ -60,5 +63,19 @@ class Command(BaseCommand):
         for p in Product.objects.filter(category__code__in=["BEA", "TOI"], cost_c__isnull=False, price_c__isnull=False)[:12]:
             p.in_rewards = True
             p.save(update_fields=["in_rewards"])
+        from decimal import Decimal
+        from pos.models import Coupon, BundleItem
+        Product.objects.filter(supplier__isnull=True, active=True).update(supplier=sup)
+        Coupon.objects.get_or_create(code="KARIBU10", defaults=dict(kind="pct", value=Decimal("10"), min_spend_c=100000,
+                                                                     one_per_customer=True, members_only=True))
+        comps = list(Product.objects.filter(category__code="TOI", price_c__isnull=False, cost_c__isnull=False)[:2])
+        if len(comps) == 2:
+            gift, made = Product.objects.get_or_create(sku="BEA-9001", defaults=dict(
+                name="[Sample] Pamper gift set", category=Category.objects.get(code="BEA"), sale_type="bundle",
+                price_c=int(sum(c.price_c for c in comps) * 0.9) // 1000 * 1000, sample=True))
+            if made:
+                for c in comps:
+                    BundleItem.objects.create(bundle=gift, component=c, qty=1)
+        Customer.objects.filter(phone="0712345678", sample=True).update(credit_limit_c=200000)
         MpesaIncoming.objects.get_or_create(code="SAMPLE0001", defaults=dict(amount_c=50000, sender="JANE WANJIRU", phone="254712345678", source="simulator"))
         self.stdout.write(self.style.SUCCESS("Sample data added. Cashier: cashier1 / PIN 1111, Supervisor: super1 / PIN 1111."))

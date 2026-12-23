@@ -54,8 +54,13 @@ def _clean_cart(request, data):
                 out["manual_pct"] = "0"
         lines.append(out)
     phone = loyalty.normalise_phone(data.get("customer_phone") or "")
+    try:
+        spct = max(0.0, min(100.0, float(data.get("sale_disc_pct") or 0)))
+    except (TypeError, ValueError):
+        spct = 0.0
+    code = "".join(ch for ch in str(data.get("coupon_code") or "").upper() if ch.isalnum())[:20]
     return {"lines": lines, "customer_phone": phone, "redeem": bool(data.get("redeem")) and bool(phone),
-            "sale_disc_c": 0, "approved": approved}
+            "sale_disc_c": 0, "sale_disc_pct": str(spct), "coupon_code": code, "approved": approved}
 
 
 def _public(priced):

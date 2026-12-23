@@ -1,4 +1,4 @@
-{% extends "pos/base.html" %}{% load pos_tags %}{% block title %}Promotions{% endblock %}{% block content %}<h1>Promotions</h1><div class="row">
+{% extends "pos/base.html" %}{% load pos_tags %}{% block title %}Promotions{% endblock %}{% block content %}<div class="flex" style="justify-content:space-between"><h1>Promotions</h1><a class="btn" href="/coupons/">Coupons</a></div><div class="row">
 <div class="card" style="flex:2"><table><tr><th>Name</th><th>Type</th><th>Items</th><th>Dates</th><th>Priority</th><th>Status</th><th></th></tr>
 {% for p in promos %}<tr><td>{{ p.name }}</td><td>{{ p.get_kind_display }}{% if p.kind == 'pct' %} {{ p.pct|floatformat }}%{% elif p.kind == 'bxgy' %} buy {{ p.x }} get {{ p.y }}{% elif p.kind == 'nfor' %} {{ p.n }} for {{ p.price_c|kshr }}{% else %} {{ p.price_c|kshr }}{% endif %}</td>
 <td class="small">{% for x in p.products.all|slice:":4" %}{{ x.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if p.products.count > 4 %} +{{ p.products.count|add:"-4" }}{% endif %}</td><td class="small">{{ p.start|date:"d/m"|default:"…" }} – {{ p.end|date:"d/m"|default:"…" }}</td><td>{{ p.priority }}</td>

@@ -469,7 +469,8 @@ SETTING_GROUPS = [
                       "slow_alert_units", "new_item_days"]),
     ("M-Pesa (Daraja)", ["mpesa_env", "mpesa_shortcode", "mpesa_paybill", "mpesa_consumer_key", "mpesa_consumer_secret",
                          "mpesa_passkey", "mpesa_default_method", "mpesa_allow_manual", "mpesa_match_window_min"]),
-    ("SMS & eTIMS", ["sms_provider", "sms_api_key", "sms_sender_id", "etims_adapter", "etims_integrator_url", "etims_api_key"]),
+    ("SMS & eTIMS", ["sms_provider", "sms_env", "sms_username", "sms_api_key", "sms_sender_id", "marketing_footer",
+                     "etims_adapter", "etims_integrator_url", "etims_api_key"]),
 ]
 SECRET = {"mpesa_consumer_secret", "mpesa_passkey", "sms_api_key", "etims_api_key"}
 CENTS = {"shortage_tolerance_c", "point_value_c", "referral_min_spend_c", "tier_silver_c", "tier_gold_c"}
@@ -534,8 +535,8 @@ def settings_view(request):
                 show = "" if str(v).startswith("[") else "•••• saved"
             items.append({"k": k, "label": _label(k), "v": show, "kind": kind,
                           "choices": {"negative_stock": ["block", "allow"], "mpesa_env": ["sandbox", "live"],
-                                      "mpesa_default_method": ["match", "stk", "manual"], "sms_provider": ["mock"],
-                                      "etims_adapter": ["mock"]}.get(k)})
+                                      "mpesa_default_method": ["match", "stk", "manual"], "sms_provider": ["mock", "africastalking"],
+                                      "sms_env": ["sandbox", "live"], "etims_adapter": ["mock", "http"]}.get(k)})
         groups.append((title, items))
     return render(request, "pos/settings.html", {"groups": groups})
 
@@ -556,6 +557,8 @@ def outbox(request):
     qs = Message.objects.order_by("-created")
     if request.GET.get("kind"):
         qs = qs.filter(kind=request.GET["kind"])
+    if request.GET.get("campaign", "").isdigit():
+        qs = qs.filter(campaign_id=int(request.GET["campaign"]))
     return render(request, "pos/messages.html", {"page": Paginator(qs, 60).get_page(request.GET.get("page"))})
 
 

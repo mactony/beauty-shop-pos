@@ -1,0 +1,7 @@
+{% extends "pos/base.html" %}{% load pos_tags %}{% block title %}Purchasing{% endblock %}{% block content %}
+<div class="flex" style="justify-content:space-between"><h1>Purchase orders</h1><div class="flex"><a class="btn p" href="/purchasing/new/">New order</a><a class="btn" href="/suppliers/">Suppliers</a><a class="btn" href="/stock/docs/">Returns & transfers</a><a class="btn" href="/reports/expiry/">Expiry report</a></div></div>
+<div class="toolbar">
+<a class="tag" href="?status=draft">Draft</a><a class="tag info" href="?status=sent">Sent</a><a class="tag warn" href="?status=partial">Partly received</a><a class="tag ok" href="?status=received">Received</a><a class="tag" href="?status=cancelled">Cancelled</a><a class="small" href="/purchasing/">all</a></div>
+<div class="tbl"><table><tr><th>Number</th><th>Supplier</th><th>Created</th><th>Expected</th><th class="n">Value</th><th>Status</th></tr>
+{% for o in orders %}<tr><td><a href="/purchasing/{{ o.id }}/">{{ o.number }}</a></td><td>{{ o.supplier.name }}</td><td>{{ o.created|date:"d/m/Y" }}</td><td>{{ o.expected|date:"d/m/Y" }}</td><td class="n">{% if can_see_cost %}{{ o.total_c|ksh }}{% endif %}</td>
+<td><span class="tag {% if o.status == 'received' %}ok{% elif o.status == 'partial' %}warn{% elif o.status == 'sent' %}info{% endif %}">{{ o.get_status_display }}</span></td></tr>{% empty %}<tr><td colspan="6" class="muted">No orders yet. Start from the reorder list: New order → choose a supplier.</td></tr>{% endfor %}</table></div>{% endblock %}

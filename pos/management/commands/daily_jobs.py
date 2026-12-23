@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand
-from pos.services import loyalty, etims, stock
+from pos.services import loyalty, etims, stock, notify
 
 
 class Command(BaseCommand):
@@ -10,4 +10,5 @@ class Command(BaseCommand):
         n = loyalty.expire_points()
         etims.process_queue()
         alerts = stock.daily_alerts()
+        notify.retry_failed()
         self.stdout.write(f"Birthday bonuses: {b}; expired balances: {n}; stock alerts sent: {alerts}")

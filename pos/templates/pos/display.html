@@ -1,0 +1,20 @@
+{% load static pos_tags %}<!doctype html><html><head><meta charset="utf-8"><title>Customer display</title><link rel="stylesheet" href="{% static 'pos/app.css' %}">
+<style>body{background:#0f2547;color:#fff;height:100vh;overflow:hidden;display:flex;flex-direction:column}header{padding:22px 34px;font-size:28px;font-weight:700;display:flex;justify-content:space-between}
+#items{flex:1;padding:0 34px;overflow:hidden;font-size:22px}#items div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff22}#items small{color:#9fb6da;font-size:16px;margin-left:10px}
+.tot{background:#fff;color:#0f2547;padding:24px 34px;display:flex;justify-content:space-between;align-items:center}.tot .big{font-size:54px;font-weight:800}.tot .pts{font-size:20px;color:#f08c00;font-weight:700}
+#idle{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px}#idle h2{font-size:40px;margin:0}#idle .p{font-size:26px;color:#ffd08a}#thanks{font-size:48px;font-weight:800}</style></head><body>
+<header><span>{{ cfg.shop_name }}</span><span id="clock" style="font-weight:400;font-size:22px"></span></header>
+<div id="idle"><h2>Karibu! Welcome</h2>{% for p in promos %}<div class="p">★ {{ p }}</div>{% endfor %}<div style="font-size:20px;color:#c8d5ea">Earn points on every purchase – just give your phone number at the till.</div></div>
+<div id="items" style="display:none"></div><div class="tot" id="tot" style="display:none"><div><div class="pts" id="pts"></div><div id="cust" style="font-size:18px"></div></div><div style="text-align:right"><div style="font-size:20px">TOTAL KSh</div><div class="big" id="total">0.00</div></div></div>
+<script>
+const ch=new BroadcastChannel("pos-display"),fmt=c=>(c/100).toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+let idleT=null;function idle(){document.getElementById("idle").style.display="flex";items.style.display="none";tot.style.display="none";}
+ch.onmessage=e=>{const d=e.data;clearTimeout(idleT);
+ if(d.type==="done"){items.style.display="none";tot.style.display="none";const i=document.getElementById("idle");i.style.display="flex";i.innerHTML='<div id="thanks">Asante! Thank you</div>'+(d.change?'<div style="font-size:30px">Change KSh '+fmt(d.change)+'</div>':'')+(d.points?'<div class="p">+'+d.points+' points · balance '+d.balance.toLocaleString()+'</div>':'');idleT=setTimeout(()=>location.reload(),8000);return;}
+ if(!d.lines||!d.lines.length){idle();return;}
+ document.getElementById("idle").style.display="none";items.style.display="block";tot.style.display="flex";
+ items.innerHTML=d.lines.slice(-9).map(l=>'<div><span>'+esc(l.name)+'<small>'+esc(l.qty_label)+(l.promo?' · '+esc(l.promo):'')+'</small></span><b>'+fmt(l.total_c)+'</b></div>').join("");
+ document.getElementById("total").textContent=fmt(d.total_c);document.getElementById("pts").textContent=d.customer?("You earn "+(d.points_earned||0)+" points"):"Ask about our points club!";
+ document.getElementById("cust").textContent=d.customer?("Hello "+d.customer+(d.saving?" · you saved KSh "+fmt(d.saving):"")):(d.saving?"You saved KSh "+fmt(d.saving):"");};
+const items=document.getElementById("items"),tot=document.getElementById("tot");setInterval(()=>{document.getElementById("clock").textContent=new Date().toLocaleTimeString("en-KE",{hour:"2-digit",minute:"2-digit"})},1000);
+</script></body></html>

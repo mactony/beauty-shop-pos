@@ -4,7 +4,7 @@
 <div><label>Name</label><input name="name" value="{{ p.name }}" required></div><div><label>Brand</label><input name="brand" value="{{ p.brand }}"></div>
 <div><label>Shade / size / scent</label><input name="variant" value="{{ p.variant }}"></div><div><label>Category</label><select name="category">{% for c in cats %}<option value="{{ c.id }}" {% if p.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
 <div><label>Barcode</label><input name="barcode" value="{{ p.barcode }}"></div><div><label>Extra barcodes (comma separated)</label><input name="extra_barcodes" value="{{ p.extra_barcodes }}"></div>
-<div><label>Sold as</label><select name="sale_type"><option value="item" {% if p.sale_type == 'item' or not p %}selected{% endif %}>Item</option><option value="measured" {% if p.sale_type == 'measured' %}selected{% endif %}>By measure (spray)</option><option value="nonstock" {% if p.sale_type == 'nonstock' %}selected{% endif %}>Service / no stock</option></select></div>
+<div><label>Sold as</label><select name="sale_type"><option value="item" {% if p.sale_type == 'item' or not p %}selected{% endif %}>Item</option><option value="measured" {% if p.sale_type == 'measured' %}selected{% endif %}>By measure (spray)</option><option value="nonstock" {% if p.sale_type == 'nonstock' %}selected{% endif %}>Service / no stock</option><option value="bundle" {% if p.sale_type == 'bundle' %}selected{% endif %}>Gift set / bundle</option></select></div>
 <div><label>ml per step (measured, e.g. 25)</label><input name="step_ml" type="number" min="0" value="{{ p.step_ml|default:0 }}"></div>
 <div><label>Selling price KSh (per step if measured)</label><input name="price" value="{% if p.price_c is not None %}{{ p.price_c|ksh }}{% endif %}"></div>
 <div><label>Lowest price allowed KSh</label><input name="min_price" value="{{ p.min_price_c|ksh }}"></div>
@@ -21,4 +21,4 @@
 <label class="flex" style="margin:0"><input type="checkbox" name="allow_below_cost" {% if p.allow_below_cost %}checked{% endif %}> Allow below cost</label>
 {% if p.flags %}<label class="flex" style="margin:0"><input type="checkbox" name="clear_flags"> Mark all flags as checked</label>{% endif %}</div>
 {% if margin is not None and can_see_cost %}<p class="muted">Margin {{ margin }}%. Items under 10% margin earn no points.</p>{% endif %}
-<p class="mt"><button class="btn p">Save</button> <a class="btn" href="/products/">Cancel</a></p></form>{% endblock %}
+<p class="mt"><button class="btn p">Save</button> <a class="btn" href="/products/">Cancel</a>{% if p.id %} <a class="btn" href="/labels/?p={{ p.id }}">Print labels</a> <a class="btn" href="/products/{{ p.id }}/bundle/">{% if p.sale_type == "bundle" %}Items in this gift set{% else %}Make it a gift set / bundle{% endif %}</a> <a class="btn" href="/stock/{{ p.id }}/">Stock history</a>{% endif %}</p></form>{% endblock %}

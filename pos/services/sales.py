@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Max, Sum
 from django.utils import timezone
 from ..models import Product, Promotion, Customer, Sale, SaleLine, Payment, MpesaIncoming, PointsMovement, Shift
-from . import engine, config, stock, loyalty, notify, audit, etims, rights
+from . import engine, config, stock, loyalty, notify, audit, etims, rights, coupons
 
 MPESA_CODE = re.compile(r"^[A-Z0-9]{10}$")
 HYGIENE_CATEGORIES = {"Perfumes", "Beauty", "Jewellery & accessories", "Toiletries", "Hair"}
@@ -25,7 +25,7 @@ class NeedsApproval(SaleError):
 
 # ----------------------------------------------------------------------------- engine mapping
 def eng_product(p: Product) -> engine.Product:
-    return engine.Product(sku=p.sku, name=p.display, price=p.price_c or 0, cost=p.cost_c,
+    return engine.Product(sku=p.sku, name=p.display, price=p.price_c or 0, cost=stock.unit_cost(p),
                           category=p.category.name, min_price=p.min_price_c, allow_below_cost=p.allow_below_cost)
 
 
@@ -92,9 +92,31 @@ def price_cart(cart):
     dbl = cart.get("double_points", double_points_today())
     if not lines:
         return {"lines": [], "total_c": 0, "subtotal_c": 0, "customer": loyalty.card(cust) if cust else None, "warnings": []}
+    # whole-sale discount: manual % (needs the discount right) and/or a coupon
+    manual_pct = F(str(cart.get("sale_disc_pct", 0) or 0)) / 100
+    disc_pct, disc_fixed, min_spend = manual_pct, int(cart.get("sale_disc_c", 0) or 0), int(cart.get("coupon_min_c", 0) or 0)
+    coupon, coupon_err, coupon_info = None, None, None
+    if cart.get("coupon_code"):
+        coupon, coupon_err = coupons.check(cart["coupon_code"], cust)
+        if coupon:
+            cp, cf, cmin = coupons.as_discount(coupon)
+            try:
+                base = engine.price_sale(lines, s, eng_promos(promos), ec, redeem=False, double_points=dbl)
+            except ValueError as e:
+                raise SaleError(str(e))
+            spend = sum(base.lines_total[i] for i, l in enumerate(lines) if not l.reward_points)
+            if spend < cmin:
+                coupon_err = f"Coupon needs a spend of KSh {config.ksh(cmin)} (now KSh {config.ksh(spend)})"
+                coupon = None
+            else:
+                disc_pct += F(str(cp))
+                disc_fixed += cf
+                min_spend = max(min_spend, cmin)   # kept for refunds: a return that drops below it loses the coupon
+        coupon_info = {"code": cart["coupon_code"].strip().upper(), "ok": coupon is not None,
+                       "label": coupons.label(coupon) if coupon else "", "error": coupon_err or ""}
     try:
-        r = engine.price_sale(lines, s, eng_promos(promos), ec, sale_disc_fixed=int(cart.get("sale_disc_c", 0) or 0),
-                              coupon_min_spend=int(cart.get("coupon_min_c", 0) or 0), redeem=bool(cart.get("redeem")) and ec is not None,
+        r = engine.price_sale(lines, s, eng_promos(promos), ec, sale_disc_fixed=disc_fixed, sale_disc_pct=disc_pct,
+                              coupon_min_spend=min_spend, redeem=bool(cart.get("redeem")) and ec is not None,
                               double_points=dbl)
     except ValueError as e:
         raise SaleError(str(e))
@@ -116,8 +138,9 @@ def price_cart(cart):
             "points_earned": r.earned, "balance_before": r.balance_before, "balance_after": r.balance_after,
             "total_c": r.total, "vat_c": r.vat, "warnings": r.warnings, "customer": loyalty.card(cust) if cust else None,
             "tier": ec.tier if ec else "", "double_points": dbl, "guard_min_c": guard_min,
-            "cost_money_c": r.cost_money_lines, "promos": promos, "_result": r, "_lines": lines, "_prods": prods,
-            "_customer": cust, "_ecustomer": ec}
+            "cost_money_c": r.cost_money_lines, "promos": promos, "coupon": coupon_info,
+            "sale_disc_pct": str(float(manual_pct * 100)), "_result": r, "_lines": lines, "_prods": prods,
+            "_customer": cust, "_ecustomer": ec, "_coupon": coupon, "_disc": (str(disc_pct), disc_fixed, min_spend)}
 
 
 # ----------------------------------------------------------------------------- approvals
@@ -133,6 +156,13 @@ def required_approvals(user, cart, priced, payments):
                 need.append(("discount", res, f"Discount of {pct}% is above your limit"))
             if res == "no":
                 raise SaleError("You are not allowed to give discounts")
+    spct = F(str(cart.get("sale_disc_pct", 0) or 0))
+    if spct > 0:
+        res = rights.check(user, "discount", spct)
+        if res == "no":
+            raise SaleError("You are not allowed to give discounts")
+        if res in ("supervisor", "owner") and "discount" not in approved:
+            need.append(("discount", res, f"Sale discount of {spct}% is above your limit"))
     for pay in payments:
         if pay.get("kind") in ("mpesa", "paybill") and pay.get("method") == "manual":
             res = rights.check(user, "mpesa_manual")
@@ -183,8 +213,8 @@ def complete_sale(user, shift, cart, payments):
     if config.get("negative_stock") == "block":
         need_base = {}
         for l, p in zip(priced["_lines"], prods):
-            if p.sale_type != Product.NONSTOCK:
-                need_base[p] = need_base.get(p, 0) + l.qty * p.base_per_unit
+            for part, base in stock.parts(p, l.qty):
+                need_base[part] = need_base.get(part, 0) + base
         for p, q in need_base.items():
             if stock.on_hand(p) - stock.reserved(p) < q:
                 raise SaleError(f"Not enough stock: {p.display} ({stock.on_hand(p)} {p.unit_label} available)")
@@ -200,18 +230,27 @@ def complete_sale(user, shift, cart, payments):
         raise SaleError(f"Amount paid is short by KSh {config.ksh(cash_due - tendered)}")
     if cash_due < 0:
         cash_due = 0
-    if any(p["kind"] == "credit" for p in payments) and cust is None:
-        raise SaleError("Credit sales need a registered customer")
+    credit = sum(int(p["amount_c"]) for p in payments if p["kind"] == "credit")
+    if credit:
+        if cust is None:
+            raise SaleError("Credit sales need a registered customer")
+        if cust.credit_limit_c <= 0:
+            raise SaleError(f"{cust.first_name} has no credit allowed – the owner can set a credit limit on the customer page")
+        owed = cust.credit_owed()
+        if owed + credit > cust.credit_limit_c and "credit_over_limit" not in set(cart.get("approved", [])):
+            raise NeedsApproval("credit_over_limit", "owner",
+                                f"Credit limit KSh {config.ksh(cust.credit_limit_c)}: already owes KSh {config.ksh(owed)}")
     sale = Sale.objects.create(number=next_number(config.get("till_name")), till=config.get("till_name"), shift=shift,
                                user=user, customer=cust, status="completed", subtotal_c=priced["subtotal_c"],
                                sale_discount_c=r.sale_discount, points_discount_c=r.points_discount,
                                points_used=r.points_used_discount + r.points_used_rewards, points_earned=r.earned if cust else 0,
                                total_c=total, vat_c=r.vat, cost_c=0, redeem=bool(cart.get("redeem")) and cust is not None,
                                double_points=priced["double_points"], tier=priced["tier"],
-                               cart={"lines": [dict(cl, price_c=p.price_c, cost_c=p.cost_c) for cl, p in zip(cart["lines"], prods)],
+                               coupon=priced["_coupon"],
+                               cart={"lines": [dict(cl, price_c=p.price_c, cost_c=stock.unit_cost(p)) for cl, p in zip(cart["lines"], prods)],
                                      "customer_phone": cust.phone if cust else "",
-                                     "redeem": bool(cart.get("redeem")), "sale_disc_c": int(cart.get("sale_disc_c", 0) or 0),
-                                     "coupon_min_c": int(cart.get("coupon_min_c", 0) or 0), "promos": priced["promos"],
+                                     "redeem": bool(cart.get("redeem")), "sale_disc_pct_f": priced["_disc"][0],
+                                     "sale_disc_c": priced["_disc"][1], "coupon_min_c": priced["_disc"][2], "promos": priced["promos"],
                                      "double_points": priced["double_points"], "tier": priced["tier"],
                                      "balance_before": r.balance_before})
     cost_total = 0
@@ -219,12 +258,13 @@ def complete_sale(user, shift, cart, payments):
         units = [u for u in r.units if u.li == i]
         promo = next((u.promo for u in units if u.promo), "") or ""
         SaleLine.objects.create(sale=sale, product=p, qty=l.qty, regular_price_c=p.price_c, total_c=r.lines_total[i],
-                                cost_c=p.cost_c or 0, manual_pct=round(float(l.manual_pct * 100), 2), promo=promo,
+                                cost_c=stock.unit_cost(p) or 0, manual_pct=round(float(l.manual_pct * 100), 2), promo=promo,
                                 reward_points=l.reward_points, reward_cash_c=l.reward_cash,
                                 points_earned=r.earned_by_line[i] if cust else 0)
-        cost_total += (p.cost_c or 0) * l.qty
-        if p.sale_type != Product.NONSTOCK:
-            stock.move(p, -l.qty * p.base_per_unit, "sale", user, sale.number, unit_cost_c=p.cost_c)
+        cost_total += (stock.unit_cost(p) or 0) * l.qty
+        for part, base in stock.parts(p, l.qty):
+            stock.move(part, -base, "sale", user, sale.number, unit_cost_c=part.cost_c,
+                       reason=f"In bundle {p.sku}" if part.id != p.id else "")
     sale.cost_c = cost_total
     sale.save(update_fields=["cost_c"])
     # payments
@@ -337,7 +377,8 @@ def refund(user, original: Sale, return_qty: list, conditions: list, approver=No
     cust = original.customer
     ec = engine.Customer(cust.phone, cart.get("tier") or "Member", cart.get("balance_before", 0)) if cust else None
     promos = eng_promos(cart.get("promos", []))
-    kw = dict(sale_disc_fixed=cart.get("sale_disc_c", 0), coupon_min_spend=cart.get("coupon_min_c", 0))
+    kw = dict(sale_disc_fixed=cart.get("sale_disc_c", 0), sale_disc_pct=F(cart.get("sale_disc_pct_f", "0")),
+              coupon_min_spend=cart.get("coupon_min_c", 0))
     flags = dict(redeem=cart.get("redeem", False), double_points=cart.get("double_points", False))
     start_lines, rel_q = [], []
     for l, cl, h, q in zip(lines, cart["lines"], held, return_qty):
@@ -360,11 +401,10 @@ def refund(user, original: Sale, return_qty: list, conditions: list, approver=No
             continue
         share = l.total_c * q // max(1, l.qty)
         SaleLine.objects.create(sale=cn, product=l.product, qty=q, regular_price_c=l.regular_price_c, total_c=-share, cost_c=l.cost_c)
-        if l.product.sale_type != Product.NONSTOCK:
-            base = q * l.product.base_per_unit
-            stock.move(l.product, base, "refund", user, cn.number, unit_cost_c=l.cost_c)
+        for part, base in stock.parts(l.product, q):
+            stock.move(part, base, "refund", user, cn.number, unit_cost_c=part.cost_c)
             if cond in ("opened", "damaged", "faulty"):
-                stock.move(l.product, -base, "adjust", user, cn.number, reason=f"Returned {cond} – written off", unit_cost_c=l.cost_c)
+                stock.move(part, -base, "adjust", user, cn.number, reason=f"Returned {cond} – written off", unit_cost_c=part.cost_c)
     cn.cost_c = -sum(l.cost_c * q for l, q in zip(lines, return_qty))
     cn.save(update_fields=["cost_c"])
     first_pay = original.payments.order_by("id").first()

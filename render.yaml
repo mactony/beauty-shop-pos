@@ -1,0 +1,36 @@
+# Render Blueprint: render.com → New → Blueprint → choose this repository.
+# Creates the web app and a PostgreSQL database. Render asks you for OWNER_PIN (the owner's sign-in PIN).
+services:
+  - type: web
+    name: beauty-shop-pos
+    runtime: python
+    plan: free            # change to "starter" when the shop goes live (always on, no sleeping)
+    region: frankfurt     # closest Render region to Kenya
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && python manage.py bootstrap && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: DEBUG
+        value: "0"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: MPESA_CALLBACK_TOKEN
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: .onrender.com
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://*.onrender.com
+      - key: OWNER_PIN
+        sync: false
+      - key: LOAD_DEMO
+        value: "1"        # loads the invented sample items and sample users once; set to 0 for a clean start
+      - key: DATABASE_URL
+        fromDatabase:
+          name: beauty-shop-pos-db
+          property: connectionString
+databases:
+  - name: beauty-shop-pos-db
+    plan: free            # free databases are deleted after 30 days – choose a paid plan before real use
+    region: frankfurt

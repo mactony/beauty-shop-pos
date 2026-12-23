@@ -45,7 +45,20 @@ The price-list file is only read, never changed. `seed_demo` adds sample members
 two promotions and rewards so you can try everything; every sample record is marked "sample".
 Remove it before going live: `python manage.py seed_demo --remove`.
 
-## B. Put it online (go-live)
+## B1. Put it online the easy way – Render (about 10 minutes)
+
+1. **Tool: Chrome.** Go to https://dashboard.render.com and sign in with GitHub (the account that owns this repository).
+2. Click **New → Blueprint**, choose the **beauty-shop-pos** repository, and click **Apply**.
+3. Render asks for **OWNER_PIN**: type the owner's PIN (4–6 digits; don't use 1111 online).
+4. Wait for "Live" (5–10 minutes), then open the `…onrender.com` address it shows. Sign in as **owner** with that PIN.
+   Sample items and sample users (cashier1 / super1, PIN 1111) are loaded once; change their PINs or remove them
+   (`LOAD_DEMO`) before real use.
+
+The free plan sleeps after 15 idle minutes (about a minute to wake) and its database is deleted after 30 days. Before
+the shop starts selling, change the web service plan to **Starter** and the database to a paid plan in the Render dashboard.
+Every change pushed to GitHub is deployed automatically.
+
+## B2. Put it online on your own server (go-live)
 
 You need: a small cloud server (Ubuntu, 2 GB RAM), a web address (e.g. pos.yourshop.co.ke)
 pointing to the server, and Docker.
@@ -68,6 +81,14 @@ Daily jobs (birthday points, points expiry, eTIMS retries, repeat out-of-stock S
 in the `jobs` service. Back up the database every night:
 `docker compose exec db pg_dump -U pos pos > backup-$(date +%F).sql` (Tool: Terminal; add it to cron).
 
+## Cash drawer, customer screen and labels
+
+* **Cash drawer:** plug the drawer into the receipt printer and, in the printer's Windows driver settings
+  (Printing Preferences → Peripherals / Cash drawer), set "Open drawer: before printing". It then opens with every receipt.
+* **Customer screen:** on the till PC connect a second monitor, click **Customer screen** on the sell screen and drag that
+  window to the second monitor (press F11 for full screen). It shows the items, total, savings and points live.
+* **Labels:** Products → Print labels. A4 sheets of 3 × 8 labels (70 × 37 mm) or a 50 × 25 mm label printer.
+
 ## C. Connect M-Pesa, SMS and eTIMS (Settings page)
 
 Everything works now with safe stand-ins: M-Pesa **sandbox + simulator**, SMS **outbox only**,
@@ -77,7 +98,7 @@ eTIMS **test numbers**. See `SETTINGS.md` for what to fill in to go live.
 
 **Tool: Command Prompt / Terminal**, in the project folder:
 ```
-python manage.py test pos                    (44 end-to-end tests)
+python manage.py test pos                    (end-to-end tests)
 python engine_check/test_engine_rules.py     (points & promotions no-loss check)
 ```
 
